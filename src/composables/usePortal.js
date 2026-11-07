@@ -1,14 +1,17 @@
 import { reactive, computed } from 'vue'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, query, where } from 'firebase/firestore'
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage'
 import { auth, db, storage } from '../firebase'
 import { router, routes } from '../router'
+import { createContent } from './content'
+import { buildReport, exportExcel, exportPdf, exportInfographic } from './iplReport'
 
 // ───────────────────────── constants ─────────────────────────
 // menu terkunci untuk publik = route non-admin dengan meta.auth (lihat router/index.js)
 const SENSITIVE = routes.filter(r => r.meta?.auth && !r.meta.admin).map(r => r.name)
 const FEE = 250000
+const MAX_HERO_IMAGES = 5
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const DUE_IDX = 9 // Oktober
 
@@ -18,19 +21,22 @@ const MODS = [
   ['ipl', 'Pembayaran IPL', 'payments', 'Bayar iuran', '#D45A1A', '#FEEBDD'],
   ['keuangan', 'Laporan Keuangan', 'receipt_long', 'Alokasi dana bulanan', '#0A7C3A', '#DDF1E4'],
   ['warga', 'Data Warga', 'groups', 'Status huni', '#3554D1', '#E4EAFF'],
-  ['paguyuban', 'Paguyuban', 'account_tree', 'Struktur pengurus', '#7048D6', '#EEE8FD'],
   ['kegiatan', 'Kegiatan Warga', 'event', 'Agenda komplek', '#B8325F', '#FDE6EE'],
   ['piket', 'Jadwal Security', 'shield_person', 'Piket & shift', '#0A7C3A', '#DDF1E4'],
-  ['cctv', 'CCTV', 'videocam', 'Segera hadir', '#5B4A3E', '#EFE8E0'],
+  ['cctv', 'CCTV', 'videocam', 'Pantau komplek', '#5B4A3E', '#EFE8E0'],
   ['keluhan', 'Lapor Keluhan', 'campaign', 'Sampaikan masalah', '#C2410C', '#FDE9DC'],
   ['surat', 'Unduh Surat', 'description', 'Pengantar RT/RW', '#3554D1', '#E4EAFF'],
   ['aset', 'Aset Komplek', 'inventory_2', 'Fasilitas & inventaris', '#0A7C3A', '#DDF1E4'],
   ['sosial', 'Info Sosial', 'diversity_3', 'Rekomendasi warga', '#7048D6', '#EEE8FD'],
+  ['paguyuban', 'Struktur Paguyuban', 'account_tree', 'Struktur pengurus', '#7048D6', '#EEE8FD'],
   ['faq', 'FAQ', 'help', 'Tata tertib & info IPL', '#3554D1', '#E4EAFF']
 ]
 
+// menu yang disembunyikan sementara (halaman & route tetap ada)
+const HIDDEN_MODS = ['surat', 'cctv']
+
 const PAGE_TITLES = { profil: 'Profil Saya' }
-const ADM_TITLES = { adm_dash: 'Dashboard Pengurus', adm_ipl: 'Keuangan IPL', adm_keluhan: 'Kelola Keluhan', adm_warga: 'Kelola Data Warga', adm_paguyuban: 'Kelola Paguyuban', adm_info: 'Pengumuman', adm_piket: 'Jadwal Piket' }
+const ADM_TITLES = { adm_dash: 'Dashboard Pengurus', adm_ipl: 'Kelola IPL', adm_keuangan: 'Kelola Laporan Keuangan', adm_keluhan: 'Kelola Keluhan', adm_warga: 'Kelola Data Warga', adm_paguyuban: 'Kelola Paguyuban', adm_info: 'Pengumuman', adm_piket: 'Jadwal Piket', adm_kegiatan: 'Kelola Kegiatan', adm_aset: 'Kelola Aset Komplek', adm_sosial: 'Kelola Info Sosial', adm_faq: 'Kelola FAQ' }
 
 // [blok, unit, nama]  (default status is derived separately so the C2 No. 14
 // special-case from the original prototype — which flips with paidUpTo — can
@@ -46,21 +52,8 @@ const UNIT_DEFAULT_STATUS = {
   'C2 No. 16': 'Belum', 'C4 No. 09': 'Lunas', 'D2 No. 12': 'Menunggu', 'D3 No. 05': 'Belum'
 }
 
-const ST = { Pemilik: ['Dihuni Pemilik', '#DDF1E4', '#0A5C2C'], Kontrak: ['Kontrak/Sewa', '#E4EAFF', '#22357A'], Kosong: ['Kosong', '#F3ECE2', '#6B5848'] }
-const WARGA_FILTER_MAP = { 'Semua': null, 'Dihuni Pemilik': 'Pemilik', 'Kontrak/Sewa': 'Kontrak', 'Kosong': 'Kosong' }
-
-// [id, day, mon, title, time, place, cat, color, tint]
-const EV = [
-  ['k1', '12', 'OKT', 'Kerja Bakti Bulanan', '07.00', 'Seluruh blok', 'Lingkungan', '#0A7C3A', '#DDF1E4'],
-  ['k2', '19', 'OKT', 'Senam Pagi Bersama', '06.30', 'Lapangan Utama', 'Olahraga', '#D45A1A', '#FEEBDD'],
-  ['k3', '26', 'OKT', 'Posyandu Balita & Lansia', '09.00', 'Balai Warga', 'Kesehatan', '#B8325F', '#FDE6EE'],
-  ['k4', '02', 'NOV', 'Rapat Pleno Paguyuban', '19.30', 'Balai Warga', 'Rapat', '#7048D6', '#EEE8FD']
-]
-const PAST_EVENTS = [
-  { title: 'Lomba 17 Agustus', date: '17 Agustus 2026' },
-  { title: 'Pengajian Bulanan', date: '6 September 2026' },
-  { title: 'Fogging Nyamuk DBD', date: '20 September 2026' }
-]
+const ST = { Pemilik: ['Dihuni Pemilik', '#DDF1E4', '#0A5C2C'], Kontrak: ['Kontrak/Sewa', '#E4EAFF', '#22357A'], Barang: ['Menempatkan Barang', '#FFF1D6', '#8A5A00'], Kosong: ['Kosong', '#F3ECE2', '#6B5848'] }
+const WARGA_FILTER_MAP = { 'Semua': null, 'Dihuni Pemilik': 'Pemilik', 'Kontrak/Sewa': 'Kontrak', 'Menempatkan Barang': 'Barang', 'Kosong': 'Kosong' }
 
 const PIKET_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 const PIKET_SECURITY = ['Pena', 'Boray', 'Eli', 'Benny', 'Roy', 'Nosin', 'Rudi']
@@ -69,16 +62,14 @@ const DEFAULT_PIKET_ROWS = PIKET_DAYS.map((day, dayIndex) => {
   const crew = Array.from({ length: 6 }, (_, i) => PIKET_SECURITY[(dayIndex + i) % PIKET_SECURITY.length])
   return {
     day,
-    shifts: [0, 1, 2].map(shiftIndex => crew.slice(shiftIndex * 2, shiftIndex * 2 + 2).join(' & '))
+    shifts: [0, 2].map(shiftIndex => crew.slice(shiftIndex * 2, shiftIndex * 2 + 2).join(' & '))
   }
 })
 const DEFAULT_PIKET_RANGE = '29 Sep – 5 Okt 2026'
 const SHIFTS = [
-  { name: 'Pagi', hours: '06.00 – 14.00', icon: 'wb_sunny', color: '#D45A1A', tint: '#FEEBDD' },
-  { name: 'Siang', hours: '14.00 – 22.00', icon: 'wb_twilight', color: '#7048D6', tint: '#EEE8FD' },
-  { name: 'Malam', hours: '22.00 – 06.00', icon: 'dark_mode', color: '#3554D1', tint: '#E4EAFF' }
+  { name: 'Pagi', hours: '06.00 – 18.00', icon: 'wb_sunny', color: '#D45A1A', tint: '#FEEBDD' },
+  { name: 'Malam', hours: '18.00 – 06.00', icon: 'dark_mode', color: '#3554D1', tint: '#E4EAFF' }
 ]
-const CAMS = ['CAM 01 · Gerbang Utama', 'CAM 02 · Gerbang Belakang', 'CAM 03 · Jl. Teras Raya', 'CAM 04 · Taman Bermain', 'CAM 05 · Lapangan', 'CAM 06 · Balai Warga']
 
 const CS = { Diterima: ['#FEEBDD', '#B4460F'], Diproses: ['#E4EAFF', '#22357A'], Selesai: ['#DDF1E4', '#0A5C2C'] }
 
@@ -90,24 +81,6 @@ const LETTERS = [
   ['Surat Pengantar RT', 'DOCX · 24 KB'], ['Surat Pengantar RW', 'DOCX · 24 KB'], ['Surat Keterangan Domisili', 'DOCX · 28 KB'],
   ['Surat Pengantar Nikah (N1)', 'PDF · 112 KB'], ['Surat Keterangan Usaha', 'DOCX · 26 KB'], ['Izin Renovasi Rumah', 'PDF · 86 KB'],
   ['Izin Keramaian / Acara', 'DOCX · 22 KB'], ['Surat Pindah Domisili', 'DOCX · 25 KB']
-]
-
-// [nama, jml, lokasi, kategori, icon, kondisi]
-const AS = [
-  ['Balai Warga', '1 unit', 'Blok A', 'Gedung', 'home_work', 'Baik'], ['Lapangan Badminton', '2 lapangan', 'Area Utama', 'Fasilitas', 'sports_tennis', 'Baik'],
-  ['Taman Bermain Anak', '1 area', 'Blok C', 'Fasilitas', 'park', 'Perlu Perbaikan'], ['Pos Security', '2 unit', 'Gerbang Utama & Belakang', 'Gedung', 'shield', 'Baik'],
-  ['Genset 10 kVA', '1 unit', 'Balai Warga', 'Peralatan', 'bolt', 'Baik'], ['Kursi Lipat', '120 buah', 'Gudang Balai', 'Peralatan', 'chair', 'Baik'],
-  ['Tenda Acara 4×6 m', '3 set', 'Gudang Balai', 'Peralatan', 'festival', 'Baik'], ['Sound System', '1 set', 'Balai Warga', 'Peralatan', 'speaker', 'Perlu Perbaikan']
-]
-
-// [kategori, nama, desc, rating, rec]
-const SO = [
-  ['Tukang', 'Pak Darto — Renovasi & Bangunan', 'Renovasi rumah, plafon, cat, dan keramik. Rapi dan tepat waktu.', '4.8', 23],
-  ['Tukang', 'Mas Ipin Service AC', 'Cuci, isi freon, dan bongkar pasang AC. Bisa datang hari yang sama.', '4.9', 31],
-  ['Sekolah', 'TK Tunas Cendekia', 'TK dan playgroup 5 menit dari gerbang utama. Kelas kecil maksimal 15 anak.', '4.7', 12],
-  ['Sekolah', 'SD Harapan Bangsa', 'SD swasta dengan program bilingual dan antar-jemput ke komplek.', '4.6', 18],
-  ['Kesehatan', 'Klinik Pratama Sehat Keluarga', 'Dokter umum & gigi, buka sampai 21.00. Menerima BPJS.', '4.7', 27],
-  ['Kuliner', 'Katering Bu Ani (Blok B2)', 'Katering harian dan nasi kotak acara warga. Pesan H-1.', '4.9', 40]
 ]
 
 const CONTACTS = [
@@ -141,7 +114,7 @@ const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
   drawer: false, notif: false, pay: false, paid: false, payMonths: null, method: 'va', paidUpTo: 8,
-  q: '', wf: 'Semua', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
+  q: '', wf: 'Semua', kf: 0, ipl: {}, fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
   complaints: [
@@ -164,7 +137,7 @@ const state = reactive({
   pgForm: { id: null, group: 'inti', jabatan: '', nama: '', blok: '', order: 0 },
   pgFormOpen: false,
   profile: null, profileForm: { name: '', phone: '', unit: '', jabatan: '' }, profileSaving: false,
-  heroImageUrl: '', heroImagePath: '', heroImageUploading: false,
+  heroImages: [], heroImageUploading: false, cctv: [], cctvLoaded: false, cctvForm: null,
   piketRange: DEFAULT_PIKET_RANGE, piketRows: DEFAULT_PIKET_ROWS.map(row => ({ ...row, shifts: [...row.shifts] })),
   piketGuards: DEFAULT_PIKET_GUARDS.map(guard => ({ ...guard })), piketSaving: false
 })
@@ -173,6 +146,7 @@ let toastTimer = null
 let onResizeHandler = null
 let unsubscribeAuth = null
 let unsubscribeResidents = null
+const content = createContent({ flash: msg => flash(msg) })
 let unsubscribePaguyuban = null
 let unsubscribeHomepageContent = null
 let unsubscribePiket = null
@@ -266,11 +240,11 @@ function watchHomepageContent() {
   if (unsubscribeHomepageContent) unsubscribeHomepageContent()
   unsubscribeHomepageContent = onSnapshot(doc(db, 'siteContent', 'homepage'), snap => {
     const data = snap.exists() ? snap.data() : {}
-    state.heroImageUrl = data.heroImageUrl || ''
-    state.heroImagePath = data.heroImagePath || ''
+    if (Array.isArray(data.heroImages)) state.heroImages = data.heroImages.filter(img => img?.url)
+    else if (data.heroImageUrl) state.heroImages = [{ url: data.heroImageUrl, path: data.heroImagePath || '' }]
+    else state.heroImages = []
   }, () => {
-    state.heroImageUrl = ''
-    state.heroImagePath = ''
+    state.heroImages = []
   })
 }
 
@@ -288,7 +262,9 @@ function watchPiket() {
     state.piketRows = PIKET_DAYS.map((day, i) => ({
       day,
       shifts: SHIFTS.map((_, shiftIndex) => {
-        const name = data.rows?.[i]?.shifts?.[shiftIndex]
+        // data lama punya 3 shift (pagi, siang, malam): ambil pagi & malam saja
+        const stored = data.rows?.[i]?.shifts
+        const name = (Array.isArray(stored) && stored.length === 3 ? [stored[0], stored[2]] : stored)?.[shiftIndex]
         return typeof name === 'string' ? name : DEFAULT_PIKET_ROWS[i].shifts[shiftIndex]
       })
     }))
@@ -311,6 +287,7 @@ function initApp() {
     onResizeHandler()
   }
   watchPaguyuban()
+  content.start()
   watchHomepageContent()
   watchPiket()
   unsubscribeAuth = onAuthStateChanged(auth, async fbUser => {
@@ -343,6 +320,7 @@ function teardownApp() {
   if (unsubscribeAuth) unsubscribeAuth()
   if (unsubscribeResidents) unsubscribeResidents()
   if (unsubscribePaguyuban) unsubscribePaguyuban()
+  content.stop()
   if (unsubscribeHomepageContent) unsubscribeHomepageContent()
   if (unsubscribePiket) unsubscribePiket()
   clearTimeout(toastTimer)
@@ -357,7 +335,7 @@ const narrow = computed(() => !wide.value)
 const isPublic = computed(() => state.role === 'public')
 const isAdmin = computed(() => state.role === 'pengurus')
 const isLogged = computed(() => !isPublic.value)
-const heroImageUrl = computed(() => state.heroImageUrl)
+const heroImages = computed(() => state.heroImages)
 const heroImageUploading = computed(() => state.heroImageUploading)
 
 const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
@@ -401,17 +379,17 @@ function mk(key, label, icon, extra) {
     ...(extra || {})
   }
 }
-const portalItems = computed(() => MODS.map(m => mk(m[0], m[1], m[2])))
+const portalItems = computed(() => MODS.filter(m => !HIDDEN_MODS.includes(m[0])).map(m => mk(m[0], m[1], m[2])))
 const navGroups = computed(() => isAdmin.value
   ? [
       { title: 'Ringkasan', items: [mk('adm_dash', 'Dashboard', 'space_dashboard')] },
-      { title: 'Data & Konten', items: [mk('adm_warga', 'Kelola Warga', 'manage_accounts'), mk('adm_paguyuban', 'Kelola Paguyuban', 'account_tree'), mk('adm_info', 'Pengumuman', 'campaign')] },
-      { title: 'Operasional', items: [mk('adm_ipl', 'Keuangan IPL', 'account_balance_wallet', { badge: pendingCount.value || false }), mk('adm_keluhan', 'Kelola Keluhan', 'support_agent', { badge: openComplaints.value || false }), mk('adm_piket', 'Jadwal Piket', 'event_note')] },
+      { title: 'Data & Konten', items: [mk('adm_warga', 'Kelola Warga', 'manage_accounts'), mk('adm_paguyuban', 'Kelola Paguyuban', 'account_tree'), mk('adm_info', 'Pengumuman', 'campaign'), mk('adm_kegiatan', 'Kelola Kegiatan', 'event'), mk('adm_aset', 'Kelola Aset', 'inventory_2'), mk('adm_sosial', 'Kelola Info Sosial', 'diversity_3'), mk('adm_faq', 'Kelola FAQ', 'help')] },
+      { title: 'Operasional', items: [mk('adm_ipl', 'Kelola IPL', 'account_balance_wallet', { badge: pendingCount.value || false }), mk('adm_keuangan', 'Laporan Keuangan', 'receipt_long'), mk('adm_keluhan', 'Kelola Keluhan', 'support_agent', { badge: openComplaints.value || false }), mk('adm_piket', 'Jadwal Piket', 'event_note')] },
       { title: '', items: [mk('beranda', 'Lihat tampilan warga', 'visibility')] }
     ]
   : [{ title: '', items: portalItems.value }])
 
-const services = computed(() => MODS.slice(1).map(([key, label, icon, sub, color, tint]) => ({ label, icon, sub, color, tint, locked: isPublic.value && SENSITIVE.includes(key), go: () => go(key) })))
+const services = computed(() => MODS.slice(1).filter(m => !HIDDEN_MODS.includes(m[0])).map(([key, label, icon, sub, color, tint]) => ({ label, icon, sub, color, tint, locked: isPublic.value && SENSITIVE.includes(key), go: () => go(key) })))
 
 function bnItem(k, l, i) {
   return { label: l, icon: i, go: () => go(k), bg: state.page === k ? '#F7EFE5' : 'transparent', fg: state.page === k ? '#A84503' : '#6B5848' }
@@ -556,11 +534,22 @@ function confirmPay() {
 const q = computed(() => state.q)
 function setQ(e) { state.q = e.target.value }
 const wargaFilters = computed(() => Object.keys(WARGA_FILTER_MAP).map(l => ({ label: l, ...chip(state.wf === l), pick: () => { state.wf = l } })))
+const koridorFilters = computed(() => [0, ...KORIDOR_OPTS].map(k => ({ label: k ? 'Koridor ' + k : 'Semua Koridor', ...chip(state.kf === k), pick: () => { state.kf = k } })))
+const wargaSortOpts = computed(() => [['blok', 'Nomor Rumah'], ['nama', 'Abjad (A–Z)']].map(([k, label]) => ({ label, ...chip(state.wsort === k), pick: () => { state.wsort = k } })))
+const cmp = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true, sensitivity: 'base' })
 const wargaList = computed(() => {
   const query = state.q.trim().toLowerCase()
-  return state.residents.filter(r => (!WARGA_FILTER_MAP[state.wf] || r.status === WARGA_FILTER_MAP[state.wf]) && (!query || (r.koridor + ' ' + r.blok + ' ' + r.nama).toLowerCase().includes(query)))
+  return state.residents.filter(r => (!state.kf || Number(r.koridor) === state.kf) && (!WARGA_FILTER_MAP[state.wf] || r.status === WARGA_FILTER_MAP[state.wf]) && (!query || (r.koridor + ' ' + r.blok + ' ' + r.nama).toLowerCase().includes(query)))
+    .sort((a, b) => {
+      if (state.wsort === 'nama') {
+        const ea = a.nama === '—', eb = b.nama === '—'
+        if (ea !== eb) return ea ? 1 : -1
+        return cmp(a.nama, b.nama) || (Number(a.koridor) - Number(b.koridor)) || cmp(a.blok, b.blok)
+      }
+      return (Number(a.koridor) - Number(b.koridor)) || cmp(a.blok, b.blok)
+    })
     .map(r => ({
-      id: r.id, blok: 'K' + (r.koridor || '—'), unit: 'Koridor ' + (r.koridor || '—') + ' No. ' + r.blok,
+      id: r.id, blok: r.blok || '—', unit: 'Koridor ' + (r.koridor || '—') + ' No. ' + r.blok,
       nama: r.nama === '—' ? 'Belum berpenghuni' : r.nama,
       jml: r.jumlah ? r.jumlah + ' penghuni' : 'Tidak ada penghuni',
       phone: r.phone || '—',
@@ -569,11 +558,17 @@ const wargaList = computed(() => {
       del: () => deleteWarga(r.id)
     }))
 })
+const wargaSummary = computed(() => {
+  const n = wargaList.value.length
+  const huni = wargaList.value.filter(w => w.status !== 'Kosong').length
+  return (state.kf ? 'Koridor ' + state.kf : 'Semua koridor') + ': ' + n + ' unit · ' + huni + ' terisi · ' + (n - huni) + ' kosong'
+})
 const wargaEmpty = computed(() => wargaList.value.length === 0)
 const wargaStats = computed(() => [
   { label: 'Total Unit', value: state.residents.length, color: '#A84503' },
   { label: 'Dihuni Pemilik', value: state.residents.filter(r => r.status === 'Pemilik').length, color: '#0A7C3A' },
   { label: 'Kontrak/Sewa', value: state.residents.filter(r => r.status === 'Kontrak').length, color: '#4D74FF' },
+  { label: 'Menempatkan Barang', value: state.residents.filter(r => r.status === 'Barang').length, color: '#D99A1E' },
   { label: 'Kosong', value: state.residents.filter(r => r.status === 'Kosong').length, color: '#B8A693' }
 ])
 
@@ -698,24 +693,24 @@ async function seedPg() {
 }
 
 // kegiatan
-const events = computed(() => EV.map(e => {
-  const j = !!state.joined[e[0]]
+const events = computed(() => content.eventsUpcoming.value.map(e => {
+  const j = !!state.joined[e.id]
   return {
-    day: e[1], mon: e[2], title: e[3], time: e[4], place: e[5], cat: e[6], color: e[7], tint: e[8],
+    ...e,
     btnLabel: isPublic.value ? 'Masuk untuk ikut' : j ? 'Terdaftar ✓' : 'Ikut Kegiatan',
     btnBg: j ? '#DDF1E4' : '#fff', btnFg: j ? '#0A5C2C' : '#2A1D14', btnBd: j ? '#DDF1E4' : '#EFE6DA',
     join: () => {
       if (isPublic.value) { requireLogin('kegiatan'); return }
-      state.joined = { ...state.joined, [e[0]]: !j }
-      if (!j) flash('Anda terdaftar di ' + e[3])
+      state.joined = { ...state.joined, [e.id]: !j }
+      if (!j) flash('Anda terdaftar di ' + e.title)
     }
   }
 }))
 const upcomingTop = computed(() => events.value.slice(0, 2))
-const pastEvents = computed(() => PAST_EVENTS)
+const pastEvents = computed(() => content.eventsPast.value.map(e => ({ title: e.title, date: e.dateLabel })))
 
 // piket
-const shiftIdx = computed(() => { const h = new Date().getHours(); return h >= 6 && h < 14 ? 0 : h >= 14 && h < 22 ? 1 : 2 })
+const shiftIdx = computed(() => { const h = new Date().getHours(); return h >= 6 && h < 18 ? 0 : 1 })
 const todayIdx = computed(() => (new Date().getDay() + 6) % 7)
 const piketEditor = computed(() => ({ range: state.piketRange, rows: state.piketRows }))
 const securityGuards = computed(() => state.piketGuards)
@@ -812,16 +807,27 @@ const piketCells = computed(() => {
   PIKET_DAYS.forEach((d, i) => {
     const t = i === todayIdx.value
     cells.push({ text: d + (t ? ' · Hari ini' : ''), bg: t ? '#DDF1E4' : 'transparent', fg: t ? '#0A5C2C' : '#2A1D14', w: 700 })
-    for (let k = 0; k < 3; k++) cells.push({ text: state.piketRows[i]?.shifts[k] || '—', bg: t ? '#EEF8F1' : 'transparent', fg: '#2A1D14', w: t && k === shiftIdx.value ? 800 : 500 })
+    for (let k = 0; k < SHIFTS.length; k++) cells.push({ text: state.piketRows[i]?.shifts[k] || '—', bg: t ? '#EEF8F1' : 'transparent', fg: '#2A1D14', w: t && k === shiftIdx.value ? 800 : 500 })
   })
   return cells
 })
-const onDuty = computed(() => ({ names: state.piketRows[todayIdx.value]?.shifts[shiftIdx.value] || '—', shift: ['Pagi', 'Siang', 'Malam'][shiftIdx.value] }))
+const onDuty = computed(() => ({ names: state.piketRows[todayIdx.value]?.shifts[shiftIdx.value] || '—', shift: SHIFTS[shiftIdx.value].name }))
 
 // announcements
+async function saveHeroImages(images) {
+  await setDoc(doc(db, 'siteContent', 'homepage'), {
+    heroImages: images,
+    heroImageUrl: images[0]?.url || '',
+    heroImagePath: images[0]?.path || '',
+    updatedAt: Date.now(),
+    updatedBy: auth.currentUser.uid
+  }, { merge: true })
+  state.heroImages = images
+}
+
 async function uploadHeroImage(file) {
   if (!file || !auth.currentUser || !isAdmin.value) {
-    flash('Masuk sebagai pengurus untuk mengganti foto')
+    flash('Masuk sebagai pengurus untuk menambah foto')
     return
   }
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -832,33 +838,41 @@ async function uploadHeroImage(file) {
     flash('Ukuran foto harus di bawah 5 MB')
     return
   }
+  if (state.heroImages.length >= MAX_HERO_IMAGES) {
+    flash(`Maksimal ${MAX_HERO_IMAGES} foto carousel`)
+    return
+  }
   if (state.heroImageUploading) return
 
   state.heroImageUploading = true
   let uploadedImageRef
-  const previousImagePath = state.heroImagePath
   try {
-    const uid = auth.currentUser.uid
     const fileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-') || 'hero-image'
     const imagePath = `site-content/hero/${Date.now()}-${fileName}`
     uploadedImageRef = storageRef(storage, imagePath)
     await uploadBytes(uploadedImageRef, file, { contentType: file.type })
     const imageUrl = await getDownloadURL(uploadedImageRef)
-    await setDoc(doc(db, 'siteContent', 'homepage'), {
-      heroImageUrl: imageUrl,
-      heroImagePath: imagePath,
-      updatedAt: Date.now(),
-      updatedBy: uid
-    }, { merge: true })
-    state.heroImageUrl = imageUrl
-    state.heroImagePath = imagePath
-    if (previousImagePath && previousImagePath !== imagePath) {
-      await deleteObject(storageRef(storage, previousImagePath)).catch(() => {})
-    }
-    flash('Foto beranda diperbarui')
+    await saveHeroImages([...state.heroImages, { url: imageUrl, path: imagePath }])
+    flash('Foto carousel ditambahkan')
   } catch (error) {
     if (uploadedImageRef) await deleteObject(uploadedImageRef).catch(() => {})
-    flash('Gagal mengunggah foto beranda')
+    flash('Gagal mengunggah foto carousel')
+  } finally {
+    state.heroImageUploading = false
+  }
+}
+
+async function removeHeroImage(path) {
+  if (!auth.currentUser || !isAdmin.value || state.heroImageUploading) return
+  const target = state.heroImages.find(img => img.path === path)
+  if (!target) return
+  state.heroImageUploading = true
+  try {
+    await saveHeroImages(state.heroImages.filter(img => img !== target))
+    if (target.path) await deleteObject(storageRef(storage, target.path)).catch(() => {})
+    flash('Foto carousel dihapus')
+  } catch (error) {
+    flash('Gagal menghapus foto carousel')
   } finally {
     state.heroImageUploading = false
   }
@@ -900,25 +914,29 @@ const letters = computed(() => LETTERS.map(([t, m]) => ({ title: t, meta: m, dl:
 
 // aset
 const asetFilters = computed(() => ['Semua', 'Gedung', 'Fasilitas', 'Peralatan'].map(l => ({ label: l, ...chip(state.af === l), pick: () => { state.af = l } })))
-const asetList = computed(() => AS.filter(a => state.af === 'Semua' || a[3] === state.af).map(a => ({ nama: a[0], jml: a[1], lokasi: a[2], icon: a[4], kondisi: a[5], bg: a[5] === 'Baik' ? '#DDF1E4' : '#FEEBDD', fg: a[5] === 'Baik' ? '#0A5C2C' : '#B4460F' })))
+const asetList = computed(() => content.assetsList.value.filter(a => state.af === 'Semua' || a.kategori === state.af).map(a => ({ ...a, bg: a.kondisi === 'Baik' ? '#DDF1E4' : '#FEEBDD', fg: a.kondisi === 'Baik' ? '#0A5C2C' : '#B4460F' })))
 
 // sosial
 const sosialFilters = computed(() => ['Semua', 'Tukang', 'Sekolah', 'Kesehatan', 'Kuliner'].map(l => ({ label: l, ...chip(state.sf === l), pick: () => { state.sf = l } })))
-const sosialList = computed(() => SO.filter(x => state.sf === 'Semua' || x[0] === state.sf).map(x => ({
-  cat: x[0], nama: x[1], desc: x[2], rating: x[3], rec: x[4], contactIcon: isPublic.value ? 'lock' : 'chat',
+const sosialList = computed(() => content.socialList.value.filter(x => state.sf === 'Semua' || x.cat === state.sf).map(x => ({
+  cat: x.cat, nama: x.nama, desc: x.desc, rating: x.rating, rec: x.rec, contactIcon: isPublic.value ? 'lock' : 'chat',
   contact: () => { if (isPublic.value) requireLogin('sosial'); else if (typeof window !== 'undefined') window.open('https://wa.me/6281200000000', '_blank') }
 })))
 
 // admin: dashboard
-const paidUnitsCount = computed(() => 233 + UNITS.value.filter(u => u.status === 'Lunas').length)
-const collected = computed(() => paidUnitsCount.value * FEE)
-const target = computed(() => 320 * FEE)
-const pct = computed(() => Math.round(collected.value / target.value * 100))
-const admIpl = computed(() => ({ collectedFmt: rp(collected.value), targetFmt: rp(target.value), pct: pct.value, pctCss: pct.value + '%', paidUnits: paidUnitsCount.value }))
+// kartu depan dashboard pengurus: data nyata dari koleksi `ipl` (bulan berjalan, semua koridor)
+const admIpl = computed(() => {
+  const list = state.residents.filter(r => iplRate(r.status) > 0)
+  const paid = list.filter(r => iplPaidOf(r.id, IPL_NOW_YEAR).includes(IPL_NOW_MONTH))
+  const target = list.reduce((a, r) => a + iplRate(r.status), 0)
+  const collected = paid.reduce((a, r) => a + iplRate(r.status), 0)
+  const pct = target ? Math.round(collected / target * 100) : 0
+  return { period: MONTHS[IPL_NOW_MONTH] + ' ' + IPL_NOW_YEAR, collectedFmt: rp(collected), targetFmt: rp(target), pct, pctCss: pct + '%', paidUnits: paid.length, totalUnits: list.length }
+})
 const admStats = computed(() => [
   { label: 'Menunggu verifikasi', value: pendingCount.value, icon: 'pending_actions', color: '#8A5A00', tint: '#FFF3D6', go: () => go('adm_ipl') },
   { label: 'Keluhan terbuka', value: openComplaints.value, icon: 'support_agent', color: '#C2410C', tint: '#FDE9DC', go: () => go('adm_keluhan') },
-  { label: 'Unit dihuni', value: '292 / 320', icon: 'home', color: '#0A7C3A', tint: '#DDF1E4', go: () => go('adm_warga') }
+  { label: 'Unit dihuni', value: state.residents.filter(r => r.status && r.status !== 'Kosong').length + ' / ' + state.residents.length, icon: 'home', color: '#0A7C3A', tint: '#DDF1E4', go: () => go('adm_warga') }
 ])
 function unitView(u) {
   const v = US[u.status]
@@ -994,18 +1012,410 @@ async function saveProfile() {
 }
 
 // misc
-function notifyMe() { flash('Anda akan dikabari saat fitur CCTV tersedia') }
+// CCTV: dokumen `cctv/current` → { cameras: [{ id, name, url }] }, url = link embed (iframe) dari Bardi
+let unsubscribeCctv = null
+function cctvStart() {
+  if (unsubscribeCctv) return
+  unsubscribeCctv = onSnapshot(doc(db, 'cctv', 'current'), snap => {
+    state.cctv = snap.exists() && Array.isArray(snap.data().cameras) ? snap.data().cameras : []
+    state.cctvLoaded = true
+  }, () => { state.cctv = []; state.cctvLoaded = true; flash('Tidak punya akses ke data CCTV') })
+}
+function cctvStop() { if (unsubscribeCctv) { unsubscribeCctv(); unsubscribeCctv = null } }
+const cctvList = computed(() => state.cctv.map(c => ({ ...c, edit: () => { state.cctvForm = { id: c.id, name: c.name, url: c.url } }, del: () => cctvDelete(c.id) })))
+const cctvForm = computed(() => state.cctvForm)
+function setCctvField(k) { return e => { state.cctvForm = { ...state.cctvForm, [k]: e.target.value } } }
+function cctvFormNew() { state.cctvForm = { id: null, name: '', url: '' } }
+function cctvFormClose() { state.cctvForm = null }
+async function cctvPersist(cameras, msg) {
+  try {
+    await setDoc(doc(db, 'cctv', 'current'), { cameras, updatedAt: Date.now() })
+    flash(msg)
+    return true
+  } catch (e) {
+    flash('Gagal menyimpan data CCTV')
+    return false
+  }
+}
+async function cctvSave() {
+  const f = state.cctvForm
+  const name = f.name.trim(), url = f.url.trim()
+  if (!name) { flash('Isi nama kamera'); return }
+  if (!/^https:\/\//i.test(url)) { flash('URL harus diawali https://'); return }
+  const item = { id: f.id || String(Date.now()), name, url }
+  const cameras = f.id ? state.cctv.map(c => c.id === f.id ? item : c) : [...state.cctv, item]
+  if (await cctvPersist(cameras, f.id ? 'Kamera diperbarui' : 'Kamera ditambahkan')) state.cctvForm = null
+}
+function cctvDelete(id) {
+  if (!window.confirm('Hapus kamera ini?')) return
+  cctvPersist(state.cctv.filter(c => c.id !== id), 'Kamera dihapus')
+}
 const showLogin = computed(() => state.screen === 'login')
 const showApp = computed(() => state.screen !== 'login')
+// ───────────────────────── Kelola IPL (pengurus) ─────────────────────────
+// Tarif per bulan menurut status rumah. Pembayaran disimpan di koleksi `ipl`,
+// 1 dokumen per unit per tahun (id `${tahun}_${unitId}`): { unitId, year, paid: [indeks bulan lunas] }
+const IPL_RATE = { Pemilik: 75000, Kontrak: 75000, Barang: 45000, Kosong: 0 }
+const NOW = new Date()
+const IPL_NOW_YEAR = NOW.getFullYear(), IPL_NOW_MONTH = NOW.getMonth()
+const iplYears = [IPL_NOW_YEAR - 2, IPL_NOW_YEAR - 1, IPL_NOW_YEAR, IPL_NOW_YEAR + 1]
+const iplRate = st => IPL_RATE[st] || 0
+const iplKey = (year, id) => year + '_' + id
+const iplPaidOf = (id, year) => state.ipl[iplKey(year, id)] || []
+let unsubscribeIpl = null
+function iplStart() {
+  if (unsubscribeIpl) return
+  unsubscribeIpl = onSnapshot(collection(db, 'ipl'), snap => {
+    const m = {}
+    snap.docs.forEach(d => { const x = d.data(); m[iplKey(x.year, x.unitId)] = x.paid || [] })
+    state.ipl = m
+  }, () => flash('Tidak punya akses ke data IPL'))
+}
+function iplStop() { if (unsubscribeIpl) { unsubscribeIpl(); unsubscribeIpl = null } }
+const iplPeriodLabel = computed(() => MONTHS[state.iplPM] + ' ' + state.iplPY)
+const iplMonthOpts = MONTHS.map((label, i) => ({ i, label }))
+const iplIsNow = computed(() => state.iplPM === IPL_NOW_MONTH && state.iplPY === IPL_NOW_YEAR)
+function setIplPM(e) { state.iplPM = Number(e.target.value) }
+function setIplPY(e) { state.iplPY = Number(e.target.value) }
+function iplToNow() { state.iplPM = IPL_NOW_MONTH; state.iplPY = IPL_NOW_YEAR }
+function setIplQ(e) { state.iplQ = e.target.value; state.iplPage = 1 }
+const iplStatusFilters = computed(() => ['Semua', 'Belum Bayar', 'Lunas'].map(l => ({ label: l, ...chip(state.iplS === l), pick: () => { state.iplS = l; state.iplPage = 1 } })))
+const iplKoridorFilters = computed(() => [0, 1, 2, 3, 4, 5].map(k => ({ label: k ? 'Koridor ' + k : 'Semua', ...chip(state.iplK === k), pick: () => { state.iplK = k; state.iplPage = 1 } })))
+const iplBase = computed(() => state.residents.filter(r => !state.iplK || Number(r.koridor) === state.iplK))
+const iplBillable = computed(() => iplBase.value.filter(r => iplRate(r.status) > 0))
+// status pada periode (bulan & tahun) yang dipilih dipakai untuk ringkasan & filter daftar
+const isPaidNow = r => iplPaidOf(r.id, state.iplPY).includes(state.iplPM)
+const iplSummary = computed(() => {
+  const list = iplBillable.value
+  const target = list.reduce((a, r) => a + iplRate(r.status), 0)
+  const collected = list.filter(isPaidNow).reduce((a, r) => a + iplRate(r.status), 0)
+  const paid = list.filter(isPaidNow).length
+  return {
+    targetFmt: rp(target), collectedFmt: rp(collected), outstandingFmt: rp(target - collected),
+    pct: target ? Math.round(collected / target * 100) : 0,
+    paid, unpaid: list.length - paid, total: list.length, free: iplBase.value.length - list.length
+  }
+})
+const iplList = computed(() => {
+  const q = state.iplQ.trim().toLowerCase()
+  return iplBillable.value
+    .filter(r => (!q || (r.blok + ' ' + r.nama).toLowerCase().includes(q)) && (state.iplS === 'Semua' || (state.iplS === 'Lunas') === isPaidNow(r)))
+    .sort((a, b) => (Number(a.koridor) - Number(b.koridor)) || String(a.blok).localeCompare(String(b.blok), 'id', { numeric: true }))
+    .map(r => {
+      const paid = isPaidNow(r)
+      return {
+        id: r.id, blok: r.blok || '—', unit: 'Koridor ' + r.koridor + ' No. ' + r.blok,
+        nama: r.nama === '—' ? 'Belum diketahui' : r.nama,
+        statusRumah: (ST[r.status] || ST.Kosong)[0], rateFmt: rp(iplRate(r.status)),
+        note: 'Terbayar ' + iplPaidOf(r.id, state.iplPY).length + ' bulan di ' + state.iplPY,
+        status: paid ? 'Lunas' : 'Belum Bayar', bg: paid ? '#DDF1E4' : '#FDE9DC', fg: paid ? '#0A5C2C' : '#9A3412',
+        open: () => iplOpen(r)
+      }
+    })
+})
+
+const IPL_PAGE_SIZE = 20
+const iplPager = computed(() => {
+  const total = iplList.value.length
+  const pages = Math.max(1, Math.ceil(total / IPL_PAGE_SIZE))
+  const page = Math.min(Math.max(1, state.iplPage), pages)
+  const from = (page - 1) * IPL_PAGE_SIZE
+  const nums = []
+  for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i)
+  const items = []
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) items.push({ gap: true, key: 'g' + n }); items.push({ n, key: n, on: n === page, go: () => { state.iplPage = n } }) })
+  return {
+    rows: iplList.value.slice(from, from + IPL_PAGE_SIZE), show: pages > 1, items,
+    info: total ? (from + 1) + '–' + Math.min(total, from + IPL_PAGE_SIZE) + ' dari ' + total + ' unit' : '',
+    prevOff: page <= 1, nextOff: page >= pages,
+    prev: () => { state.iplPage = page - 1 }, next: () => { state.iplPage = page + 1 }
+  }
+})
+
+// ── export laporan: pilih cakupan (bulan / kuartal / rentang / tahun) lalu format (Excel / PDF / Infografis) ──
+const IPL_MAX_PERIODS = 36
+function iplExportShow() {
+  const y = state.iplPY
+  state.iplExp = { open: true, kind: 'month', busy: false, q: Math.floor(state.iplPM / 3) + 1, from: { m: 0, y }, to: { m: state.iplPM, y } }
+}
+function iplExportClose() { state.iplExp = { ...state.iplExp, open: false } }
+const iplExportOpen = computed(() => state.iplExp.open)
+const pad = n => String(n).padStart(2, '0')
+// ubah pilihan pengurus menjadi daftar periode [{ y, m }] + label
+function iplExportPeriods() {
+  const e = state.iplExp, y = state.iplPY
+  let periods
+  if (e.kind === 'month') periods = [{ y, m: state.iplPM }]
+  else if (e.kind === 'quarter') periods = [0, 1, 2].map(i => ({ y, m: (e.q - 1) * 3 + i }))
+  else if (e.kind === 'year') periods = MONTHS.map((_, m) => ({ y, m }))
+  else {
+    periods = []
+    for (let yy = e.from.y, mm = e.from.m; yy < e.to.y || (yy === e.to.y && mm <= e.to.m); mm++) {
+      if (mm > 11) { mm = 0; yy++ }
+      if (yy > e.to.y || (yy === e.to.y && mm > e.to.m)) break
+      periods.push({ y: yy, m: mm })
+      if (periods.length > IPL_MAX_PERIODS) break
+    }
+  }
+  const f = periods[0], l = periods[periods.length - 1]
+  const label = !f ? '' : e.kind === 'month' ? MONTHS[f.m] + ' ' + f.y
+    : e.kind === 'quarter' ? 'Kuartal ' + e.q + ' ' + y + ' (' + MONTHS[f.m] + ' – ' + MONTHS[l.m] + ')'
+    : e.kind === 'year' ? 'Tahun ' + y
+    : MONTHS[f.m] + ' ' + f.y + ' – ' + MONTHS[l.m] + ' ' + l.y + ' (' + periods.length + ' bulan)'
+  return { periods, label }
+}
+const iplExportView = computed(() => {
+  const e = state.iplExp, { periods, label } = iplExportPeriods()
+  const bad = e.kind === 'range' && (!periods.length ? 'Bulan "sampai" harus sama atau setelah "dari"' : periods.length > IPL_MAX_PERIODS ? 'Maksimal ' + IPL_MAX_PERIODS + ' bulan' : '')
+  const kinds = [['month', 'Per Bulan', MONTHS[state.iplPM] + ' ' + state.iplPY], ['quarter', 'Per Kuartal', 'Q1–Q4 ' + state.iplPY], ['range', 'Rentang Bulan', 'Dari – sampai'], ['year', 'Per Tahun', 'Tahun ' + state.iplPY]]
+  const setRange = (key, field) => ev => { state.iplExp = { ...state.iplExp, [key]: { ...state.iplExp[key], [field]: Number(ev.target.value) } } }
+  return {
+    busy: e.busy, kind: e.kind, label, error: bad, ready: !bad && periods.length > 0,
+    scope: state.iplK ? 'Koridor ' + state.iplK : 'Semua koridor',
+    kinds: kinds.map(([k, l, sub]) => ({ label: l, sub, on: e.kind === k, pick: () => { state.iplExp = { ...state.iplExp, kind: k } } })),
+    quarters: [1, 2, 3, 4].map(q => ({ label: 'Q' + q, sub: MONTHS[(q - 1) * 3].slice(0, 3) + '–' + MONTHS[q * 3 - 1].slice(0, 3), on: e.q === q, pick: () => { state.iplExp = { ...state.iplExp, q } } })),
+    from: e.from, to: e.to, setFromM: setRange('from', 'm'), setFromY: setRange('from', 'y'), setToM: setRange('to', 'm'), setToY: setRange('to', 'y'),
+    formats: [
+      { icon: 'table_view', label: 'Excel', sub: '.xlsx, rapi dengan warna & format Rupiah', go: () => iplRunExport('excel') },
+      { icon: 'picture_as_pdf', label: 'PDF', sub: 'Tabel resmi siap cetak', go: () => iplRunExport('pdf') },
+      { icon: 'insert_chart', label: 'Infografis', sub: 'Visual: grafik per koridor & tren bulanan', go: () => iplRunExport('info') }
+    ]
+  }
+})
+async function iplRunExport(format) {
+  const { periods, label } = iplExportPeriods()
+  if (!periods.length || periods.length > IPL_MAX_PERIODS) return
+  const units = [...iplBillable.value].map(r => ({ id: r.id, koridor: Number(r.koridor), blok: r.blok, nama: r.nama, statusLabel: (ST[r.status] || ST.Kosong)[0], rate: iplRate(r.status) }))
+    .sort((a, b) => (a.koridor - b.koridor) || String(a.blok).localeCompare(String(b.blok), 'id', { numeric: true }))
+  if (!units.length) { flash('Tidak ada data untuk diexport'); return }
+  state.iplExp = { ...state.iplExp, busy: true }
+  try {
+    const rep = buildReport({ periods, label, units, paidOf: iplPaidOf, scope: state.iplK ? 'Koridor ' + state.iplK : 'Semua koridor', months: MONTHS, now: new Date() })
+    if (format === 'excel') await exportExcel(rep)
+    else if (!(format === 'pdf' ? exportPdf(rep) : exportInfographic(rep))) { flash('Pop-up diblokir. Izinkan pop-up untuk situs ini'); return }
+    iplExportClose()
+    flash('Laporan siap')
+  } catch (err) {
+    flash('Gagal membuat laporan')
+  } finally {
+    state.iplExp = { ...state.iplExp, busy: false }
+  }
+}
+
+// bottom sheet: pilih tahun → pilih bulan → tandai lunas / batalkan
+function iplOpen(r) { state.iplSheet = r; state.iplYear = state.iplPY; state.iplSel = iplPaidOf(r.id, state.iplPY).includes(state.iplPM) ? [] : [state.iplPM] }
+function iplClose() { state.iplSheet = null }
+const iplSheet = computed(() => {
+  const r = state.iplSheet
+  if (!r) return null
+  const paid = iplPaidOf(r.id, state.iplYear)
+  const sel = state.iplSel
+  const selPaid = sel.filter(m => paid.includes(m)), selUnpaid = sel.filter(m => !paid.includes(m))
+  const rate = iplRate(r.status)
+  return {
+    title: r.nama === '—' ? 'Koridor ' + r.koridor + ' No. ' + r.blok : r.nama,
+    sub: 'Koridor ' + r.koridor + ' No. ' + r.blok + ' · ' + (ST[r.status] || ST.Kosong)[0] + ' · ' + rp(rate) + '/bulan',
+    years: iplYears.map(y => ({ label: String(y), ...chip(state.iplYear === y), pick: () => { state.iplYear = y; state.iplSel = [] } })),
+    months: MONTHS.map((m, i) => {
+      const isPaid = paid.includes(i), on = sel.includes(i)
+      return {
+        label: m.slice(0, 3), full: m, paid: isPaid, on,
+        pick: () => { state.iplSel = on ? sel.filter(x => x !== i) : [...sel, i] }
+      }
+    }),
+    canPay: selUnpaid.length > 0, canUndo: selPaid.length > 0,
+    payLabel: 'Tandai Lunas (' + selUnpaid.length + ' bulan · ' + rp(selUnpaid.length * rate) + ')',
+    undoLabel: 'Batalkan Lunas (' + selPaid.length + ')',
+    hint: sel.length ? '' : 'Ketuk bulan untuk dipilih. Hijau = sudah lunas.',
+    pay: () => iplSave(r, selUnpaid, true), undo: () => iplSave(r, selPaid, false)
+  }
+})
+async function iplSave(r, months, pay) {
+  if (!months.length) return
+  try {
+    await setDoc(doc(db, 'ipl', iplKey(state.iplYear, r.id)), {
+      unitId: r.id, year: state.iplYear, updatedAt: Date.now(),
+      paid: pay ? arrayUnion(...months) : arrayRemove(...months)
+    }, { merge: true })
+    state.iplSel = []
+    flash((pay ? 'Lunas: ' : 'Dibatalkan: ') + months.length + ' bulan ' + state.iplYear + ' · ' + r.blok)
+  } catch (e) {
+    flash('Gagal menyimpan pembayaran IPL')
+  }
+}
+
+// ───────────────────────── Kelola Laporan Keuangan ─────────────────────────
+// Koleksi `finance`, 1 dokumen per bulan (id `${tahun}_${bulan 01-12}`):
+// { year, month, items: [{ name, amount }], otherIncome: [{ name, amount }], note, published, income: { collected, paidUnits, totalUnits }, updatedAt }
+// Pemasukan IPL dihitung otomatis dari koleksi `ipl` lalu disimpan sebagai snapshot saat laporan disimpan,
+// sehingga warga bisa membaca laporan terbit tanpa akses ke data IPL.
+const FIN_CATS = [
+  ['Gaji Security', 'shield_person', '#0A7C3A', '#DDF1E4'],
+  ['Kebersihan & Pengangkutan Sampah', 'cleaning_services', '#3554D1', '#E4EAFF'],
+  ['Listrik & Air Fasilitas Umum', 'bolt', '#B8325F', '#FDE6EE'],
+  ['Perawatan Taman & Lingkungan', 'park', '#7048D6', '#EEE8FD'],
+  ['Pemeliharaan Fasilitas', 'build', '#C2410C', '#FDE9DC'],
+  ['Kegiatan Warga & Sosial', 'diversity_3', '#A84503', '#F7EFE5'],
+  ['Operasional Sekretariat', 'apartment', '#5B4A3E', '#EFE8E0'],
+  ['Dana Cadangan', 'savings', '#0A7C3A', '#DDF1E4']
+]
+const FIN_STYLE = Object.fromEntries(FIN_CATS.map(c => [c[0], c]))
+const finStyle = name => FIN_STYLE[name] || [name, 'receipt_long', '#5B4A3E', '#EFE8E0']
+const finId = (y, m) => y + '_' + String(m + 1).padStart(2, '0')
+const finYears = [IPL_NOW_YEAR - 2, IPL_NOW_YEAR - 1, IPL_NOW_YEAR, IPL_NOW_YEAR + 1]
+let unsubscribeFin = null, finMode = null
+function finStop() { if (unsubscribeFin) { unsubscribeFin(); unsubscribeFin = null; finMode = null } }
+function finStart(all) {
+  const mode = all ? 'all' : 'pub'
+  if (unsubscribeFin && finMode === mode) return
+  finStop(); finMode = mode
+  // warga hanya boleh query laporan yang sudah terbit (sesuai aturan Firestore)
+  const src = all ? collection(db, 'finance') : query(collection(db, 'finance'), where('published', '==', true))
+  unsubscribeFin = onSnapshot(src, snap => {
+    const m = {}
+    snap.docs.forEach(d => { m[d.id] = d.data() })
+    state.fin = m
+    if (all && !state.finForm.dirty) finLoadForm()
+  }, () => flash('Tidak punya akses ke laporan keuangan'))
+}
+// pos pengeluaran boleh punya rincian [{ name, amount }] (mis. ganti lampu, cat pagar); bila ada, jumlah pos = total rincian
+const finItemIn = i => ({ name: i.name, amount: String(i.amount || ''), details: (i.details || []).map(x => ({ name: x.name, amount: String(x.amount || '') })), open: false })
+function finLoadForm() {
+  const d = state.fin[finId(state.finY, state.finM)]
+  state.finForm = d
+    ? { items: d.items.map(finItemIn), incomes: (d.otherIncome || []).map(i => ({ name: i.name, amount: String(i.amount || '') })), note: d.note || '', published: !!d.published, dirty: false }
+    : { items: FIN_CATS.map(c => ({ name: c[0], amount: '', details: [], open: false })), incomes: [], note: '', published: false, dirty: false }
+}
+function finGuard() { return !state.finForm.dirty || window.confirm('Perubahan belum disimpan. Pindah periode dan buang perubahan?') }
+function finGo(y, m) { if (!finGuard()) return; state.finY = y; state.finM = m; finLoadForm() }
+const finCollected = (y, m) => {
+  const list = state.residents.filter(r => iplRate(r.status) > 0)
+  const paid = list.filter(r => iplPaidOf(r.id, y).includes(m))
+  return { collected: paid.reduce((a, r) => a + iplRate(r.status), 0), paidUnits: paid.length, totalUnits: list.length }
+}
+const finSum = items => items.reduce((a, i) => a + (Number(i.amount) || 0), 0)
+function finTouch(patch) { state.finForm = { ...state.finForm, ...patch, dirty: true } }
+function setFinAmount(i, e) { finTouch({ items: state.finForm.items.map((x, j) => j === i && !x.details.length ? { ...x, amount: e.target.value.replace(/\D/g, '').slice(0, 11) } : x) }) }
+function setFinName(i, e) { finTouch({ items: state.finForm.items.map((x, j) => j === i ? { ...x, name: e.target.value } : x) }) }
+function addFinItem() { finTouch({ items: [...state.finForm.items, { name: '', amount: '', custom: true, details: [], open: false }] }) }
+function delFinItem(i) { finTouch({ items: state.finForm.items.filter((_, j) => j !== i) }) }
+function finDetailTotal(details) { return details.reduce((a, x) => a + (Number(x.amount) || 0), 0) }
+function finPatchItem(i, fn) {
+  finTouch({ items: state.finForm.items.map((it, j) => {
+    if (j !== i) return it
+    const n = fn(it)
+    return n.details.length ? { ...n, amount: String(finDetailTotal(n.details) || '') } : n
+  }) })
+}
+function toggleFinDetail(i) { finPatchItem(i, it => ({ ...it, open: !it.open })) }
+function addFinDetail(i) { finPatchItem(i, it => ({ ...it, open: true, details: [...it.details, { name: '', amount: '' }] })) }
+function delFinDetail(i, k) { finPatchItem(i, it => ({ ...it, details: it.details.filter((_, j) => j !== k) })) }
+function setFinDetailName(i, k, e) { finPatchItem(i, it => ({ ...it, details: it.details.map((x, j) => j === k ? { ...x, name: e.target.value } : x) })) }
+function setFinDetailAmount(i, k, e) { finPatchItem(i, it => ({ ...it, details: it.details.map((x, j) => j === k ? { ...x, amount: e.target.value.replace(/\D/g, '').slice(0, 11) } : x) })) }
+function setFinIncAmount(i, e) { finTouch({ incomes: state.finForm.incomes.map((x, j) => j === i ? { ...x, amount: e.target.value.replace(/\D/g, '').slice(0, 11) } : x) }) }
+function setFinIncName(i, e) { finTouch({ incomes: state.finForm.incomes.map((x, j) => j === i ? { ...x, name: e.target.value } : x) }) }
+function addFinInc() { finTouch({ incomes: [...state.finForm.incomes, { name: '', amount: '' }] }) }
+function delFinInc(i) { finTouch({ incomes: state.finForm.incomes.filter((_, j) => j !== i) }) }
+function setFinNote(e) { finTouch({ note: e.target.value }) }
+function finCopyPrev() {
+  const pm = state.finM === 0 ? 11 : state.finM - 1, py = state.finM === 0 ? state.finY - 1 : state.finY
+  const d = state.fin[finId(py, pm)]
+  if (!d) { flash('Belum ada laporan ' + MONTHS[pm] + ' ' + py); return }
+  finTouch({ items: d.items.map(finItemIn), incomes: (d.otherIncome || []).map(i => ({ name: i.name, amount: String(i.amount || '') })) })
+  flash('Disalin dari ' + MONTHS[pm] + ' ' + py + '. Periksa lalu simpan')
+}
+async function finSave(publish) {
+  const f = state.finForm
+  const items = f.items.map(i => {
+    const details = i.details.map(x => ({ name: x.name.trim(), amount: Number(x.amount) || 0 })).filter(x => x.name && x.amount > 0)
+    return { name: i.name.trim(), amount: details.length ? finDetailTotal(details) : Number(i.amount) || 0, ...(details.length ? { details } : {}) }
+  }).filter(i => i.name)
+  const otherIncome = f.incomes.map(i => ({ name: i.name.trim(), amount: Number(i.amount) || 0 })).filter(i => i.name && i.amount > 0)
+  const pub = publish === undefined ? f.published : publish
+  if (pub && finSum(items) <= 0) { flash('Isi minimal satu pengeluaran sebelum dipublikasikan'); return }
+  try {
+    await setDoc(doc(db, 'finance', finId(state.finY, state.finM)), {
+      year: state.finY, month: state.finM, items, otherIncome, note: f.note.trim(), published: pub,
+      income: finCollected(state.finY, state.finM), updatedAt: Date.now()
+    })
+    state.finForm = { ...state.finForm, published: pub, dirty: false }
+    flash(pub ? 'Laporan dipublikasikan ke warga' : publish === false ? 'Laporan ditarik dari warga (draft)' : 'Draft tersimpan')
+  } catch (e) {
+    flash('Gagal menyimpan laporan')
+  }
+}
+const finAdmin = computed(() => {
+  const f = state.finForm, y = state.finY, m = state.finM
+  const inc = finCollected(y, m), spend = finSum(f.items), other = finSum(f.incomes), totalInc = inc.collected + other, bal = totalInc - spend
+  const doc_ = state.fin[finId(y, m)]
+  return {
+    periodLabel: MONTHS[m] + ' ' + y,
+    status: !doc_ ? 'Belum dibuat' : f.published ? 'Dipublikasikan' : 'Draft',
+    statusBg: !doc_ ? '#F3ECE2' : f.published ? '#DDF1E4' : '#FFF3D6', statusFg: !doc_ ? '#6B5848' : f.published ? '#0A5C2C' : '#8A5A00',
+    published: f.published, dirty: f.dirty, note: f.note,
+    months: MONTHS.map((l, i) => {
+      const d = state.fin[finId(y, i)]
+      return { label: l.slice(0, 3), on: i === m, dot: !d ? '#E6DDD0' : d.published ? '#0A7C3A' : '#D99A1E', pick: () => finGo(y, i) }
+    }),
+    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => finGo(yy, m) })),
+    cards: [
+      { label: 'Pemasukan IPL (otomatis)', value: rp(inc.collected), sub: inc.paidUnits + ' dari ' + inc.totalUnits + ' unit lunas', color: '#0A7C3A' },
+      { label: 'Pemasukan Lainnya', value: rp(other), sub: f.incomes.filter(i => Number(i.amount) > 0).length + ' pos · total pemasukan ' + rp(totalInc), color: '#0E8F8F' },
+      { label: 'Total Pengeluaran', value: rp(spend), sub: f.items.filter(i => Number(i.amount) > 0).length + ' pos terisi', color: '#C2410C' },
+      { label: bal >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(bal)), sub: bal >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: bal >= 0 ? '#3554D1' : '#B4460F' }
+    ],
+    incomes: f.incomes.map((it, i) => ({ i, name: it.name, amount: it.amount, fmt: it.amount ? rp(Number(it.amount)) : '' })),
+    rows: f.items.map((it, i) => {
+      const st = finStyle(it.name.trim())
+      const n = it.details.length
+      return {
+        i, name: it.name, amount: it.amount, fmt: it.amount ? rp(Number(it.amount)) : '', icon: st[1], color: st[2], tint: st[3], custom: !FIN_STYLE[it.name],
+        locked: n > 0, open: it.open, detailLabel: n ? 'Rincian (' + n + ')' : 'Tambah rincian',
+        details: it.details.map((x, k) => ({ k, name: x.name, amount: x.amount, fmt: x.amount ? rp(Number(x.amount)) : '' }))
+      }
+    })
+  }
+})
+
+// tampilan warga: hanya laporan yang sudah terbit
+const finPubView = computed(() => {
+  const y = state.finPY
+  const avail = i => state.fin[finId(y, i)]
+  const d = avail(state.finPM)
+  const total = d ? finSum(d.items) : 0
+  const other = d ? (d.otherIncome || []) : []
+  const otherTotal = finSum(other)
+  const bal = d ? d.income.collected + otherTotal - total : 0
+  return {
+    year: y, label: MONTHS[state.finPM] + ' ' + y, has: !!d, note: d ? d.note : '',
+    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => { state.finPY = yy } })),
+    months: MONTHS.map((l, i) => ({ label: l.slice(0, 3), on: i === state.finPM, has: !!avail(i), pick: () => { state.finPM = i } })),
+    summary: d ? [
+      { label: 'Pemasukan IPL', value: rp(d.income.collected), sub: d.income.paidUnits + ' dari ' + d.income.totalUnits + ' unit', color: '#0A7C3A' },
+      ...(other.length ? [{ label: 'Pemasukan Lainnya', value: rp(otherTotal), sub: other.length + ' sumber', color: '#0E8F8F' }] : []),
+      { label: 'Total Pengeluaran', value: rp(total), sub: 'Alokasi ' + MONTHS[state.finPM] + ' ' + y, color: '#C2410C' },
+      { label: bal >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(bal)), sub: bal >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: bal >= 0 ? '#3554D1' : '#B4460F' }
+    ] : [],
+    incomeRows: d ? [{ nama: 'Iuran IPL', value: rp(d.income.collected) }, ...other.map(i => ({ nama: i.name, value: rp(i.amount) }))] : [],
+    hasOther: other.length > 0,
+    rows: d ? d.items.filter(i => i.amount > 0).map(i => {
+      const st = finStyle(i.name), pct = total ? i.amount / total * 100 : 0
+      return { nama: i.name, details: (i.details || []).map(x => ({ nama: x.name, value: rp(x.amount) })), icon: st[1], color: st[2], tint: st[3], value: rp(i.amount), pct: Math.round(pct), width: pct.toFixed(1) + '%' }
+    }) : []
+  }
+})
+
 const toast = computed(() => state.toast)
 
 // ───────────────────────── public API ─────────────────────────
 export function usePortal() {
   return {
     state,
+    finStart, finStop, finLoadForm, finAdmin, finPubView, setFinAmount, setFinName, addFinItem, delFinItem, toggleFinDetail, addFinDetail, delFinDetail, setFinDetailName, setFinDetailAmount, setFinIncAmount, setFinIncName, addFinInc, delFinInc, setFinNote, finCopyPrev, finSave, iplStart, iplStop, iplExportOpen, iplExportShow, iplExportClose, iplExportView, iplPeriodLabel, iplMonthOpts, iplYears, iplIsNow, setIplPM, setIplPY, iplToNow, setIplQ, iplStatusFilters, iplKoridorFilters, iplSummary, iplList, iplPager, iplSheet, iplClose,
     // lifecycle
     initApp, teardownApp,
     // layout / role
+    content: { store: content.store, adminView: content.adminView, openForm: content.openForm, closeForm: content.closeForm, setField: content.setField, save: content.save, remove: content.remove, seed: content.seed, faqGroups: content.faqGroups },
     isDesktop, isCompact, wide, narrow, isPublic, isAdmin, isLogged, user, roleLabel,
     navGroups, services, bottomNav, pageTitle, crumb, greeting, is,
     showPublicHome, showWargaHome, showWargaData, isAdminWarga, showLogin, showApp,
@@ -1019,10 +1429,10 @@ export function usePortal() {
     outstandingFmt, outstandingNote, iplStatus, paidYearFmt, paidCount, iplRows,
     openPay, closePay, payOpen, paySuccess, payForm, payMonths, methods, payTotalFmt, payBtnBg, confirmPay,
     // beranda
-    heroImageUrl, heroImageUploading, uploadHeroImage,
+    heroImages, heroImageUploading, uploadHeroImage, removeHeroImage, MAX_HERO_IMAGES,
     upcomingTop, pastEvents: pastEvents, onDuty, publicAnnouncements, wargaAnnouncements, admAnnouncements,
     // warga
-    wargaStats, q, setQ, wargaList, wargaEmpty, wargaFilters, addWarga,
+    wargaStats, q, setQ, wargaList, wargaEmpty, wargaFilters, koridorFilters, wargaSortOpts, wargaSummary, addWarga,
     wargaForm, wargaFormOpen: computed(() => state.wargaFormOpen), wargaFormTitle, closeWargaForm,
     setWfBlok, setWfNama, setWfJumlah, setWfPhone, wfKoridorOpts, wfStatusOpts, canSaveWarga, saveWargaForm,
     // profil
@@ -1040,7 +1450,7 @@ export function usePortal() {
     piketSaving: computed(() => state.piketSaving), setPiketRange, savePiketSchedule,
     savePiketGuard, deletePiketGuard, piketPhoneDigits,
     // cctv
-    cams: CAMS, notifyMe,
+    cctvStart, cctvStop, cctvList, cctvForm, setCctvField, cctvFormNew, cctvFormClose, cctvSave,
     // keluhan
     complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myComplaints,
     // surat

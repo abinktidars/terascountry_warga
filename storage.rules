@@ -29,9 +29,10 @@ service firebase.storage {
     // foto hero publik: hanya pengurus yang boleh mengganti
     match /site-content/hero/{fileName} {
       allow read: if true;
-      allow write: if isPengurus()
+      allow create: if isPengurus()
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isPengurus();
     }
 
     match /{allPaths=**} {

@@ -1,69 +1,43 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
+import { usePortal } from '../../composables/usePortal'
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober']
-const UNITS_TOTAL = 320
-
-// [kategori, ikon, warna, tint, nominal per bulan Jan–Okt (rupiah)]  — data contoh, ganti dengan data asli bendahara
-const fixed = n => Array(10).fill(n)
-const POS = [
-  ['Gaji Security', 'shield_person', '#0A7C3A', '#DDF1E4', fixed(24000000)],
-  ['Kebersihan & Pengangkutan Sampah', 'cleaning_services', '#3554D1', '#E4EAFF', fixed(14000000)],
-  ['Listrik & Air Fasilitas Umum', 'bolt', '#B8325F', '#FDE6EE', [6200000, 6400000, 6300000, 6600000, 6800000, 6500000, 6700000, 6900000, 6600000, 6500000]],
-  ['Perawatan Taman & Lingkungan', 'park', '#7048D6', '#EEE8FD', fixed(5500000)],
-  ['Pemeliharaan Fasilitas', 'build', '#C2410C', '#FDE9DC', [3000000, 7500000, 2000000, 4500000, 9000000, 2500000, 3500000, 6000000, 2800000, 4200000]],
-  ['Kegiatan Warga & Sosial', 'diversity_3', '#A84503', '#F7EFE5', [1500000, 2000000, 4500000, 1500000, 2500000, 1500000, 6000000, 2000000, 1500000, 3000000]],
-  ['Operasional Sekretariat', 'apartment', '#5B4A3E', '#EFE8E0', fixed(3000000)],
-  ['Dana Cadangan', 'savings', '#0A7C3A', '#DDF1E4', fixed(8000000)]
-]
-// unit yang membayar IPL tiap bulan (contoh)
-const PAID = [296, 294, 293, 295, 291, 292, 290, 293, 292, 288]
-const FEE = 250000
-
-const rp = n => 'Rp ' + n.toLocaleString('id-ID')
-
-const idx = ref(9)
-const months = computed(() => MONTHS.map((m, i) => ({
-  label: m.slice(0, 3),
-  on: i === idx.value,
-  pick: () => { idx.value = i }
-})))
-
-const income = computed(() => PAID[idx.value] * FEE)
-const rows = computed(() => {
-  const total = POS.reduce((s, p) => s + p[4][idx.value], 0)
-  return POS.map(p => {
-    const v = p[4][idx.value]
-    return { nama: p[0], icon: p[1], color: p[2], tint: p[3], value: rp(v), pct: Math.round(v / total * 100), width: (v / total * 100).toFixed(1) + '%' }
-  })
-})
-const spend = computed(() => POS.reduce((s, p) => s + p[4][idx.value], 0))
-const balance = computed(() => income.value - spend.value)
-const summary = computed(() => [
-  { label: 'Pemasukan IPL', value: rp(income.value), sub: PAID[idx.value] + ' dari ' + UNITS_TOTAL + ' unit', color: '#0A7C3A' },
-  { label: 'Total Pengeluaran', value: rp(spend.value), sub: 'Alokasi ' + MONTHS[idx.value] + ' 2026', color: '#C2410C' },
-  { label: balance.value >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(balance.value)), sub: balance.value >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: balance.value >= 0 ? '#3554D1' : '#B4460F' }
-])
+const { finStart, finStop, finPubView } = usePortal()
+onMounted(() => finStart(false))
+onUnmounted(finStop)
 </script>
 
 <template>
   <section class="months">
-    <button v-for="(m, i) in months" :key="i" class="month-chip" :class="{ on: m.on }" @click="m.pick">{{ m.label }}</button>
+    <button v-for="(y, yi) in finPubView.years" :key="'y' + yi" class="month-chip" :class="{ on: y.bg !== '#fff' }" @click="y.pick">{{ y.label }}</button>
+  </section>
+  <section class="months">
+    <button v-for="(m, i) in finPubView.months" :key="i" class="month-chip" :class="{ on: m.on, off: !m.has }" @click="m.pick">{{ m.label }}</button>
   </section>
 
-  <section class="summary">
-    <div v-for="(s, i) in summary" :key="i" class="sum-card">
+  <section v-if="finPubView.has" class="summary">
+    <div v-for="(s, i) in finPubView.summary" :key="i" class="sum-card">
       <span class="sum-label">{{ s.label }}</span>
       <span class="sum-value" :style="{ color: s.color }">{{ s.value }}</span>
       <span class="sum-sub">{{ s.sub }}</span>
     </div>
   </section>
 
-  <section class="panel">
+  <section v-if="finPubView.has && finPubView.hasOther" class="panel">
     <div class="panel-head">
-      <span class="panel-title">Alokasi dana keluar · {{ MONTHS[idx] }} 2026</span>
+      <span class="panel-title">Rincian pemasukan · {{ finPubView.label }}</span>
     </div>
-    <div v-for="(r, i) in rows" :key="i" class="row">
+    <div v-for="(r, i) in finPubView.incomeRows" :key="'in' + i" class="inc-row">
+      <span class="row-name">{{ r.nama }}</span>
+      <span class="row-value">{{ r.value }}</span>
+    </div>
+  </section>
+
+  <section v-if="finPubView.has" class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Alokasi dana keluar · {{ finPubView.label }}</span>
+    </div>
+    <div v-for="(r, i) in finPubView.rows" :key="i" class="row">
       <span class="row-icon icon" :style="{ background: r.tint, color: r.color }">{{ r.icon }}</span>
       <div class="row-body">
         <div class="row-top">
@@ -72,11 +46,24 @@ const summary = computed(() => [
         </div>
         <div class="bar"><div class="bar-fill" :style="{ width: r.width, background: r.color }"></div></div>
         <span class="row-pct">{{ r.pct }}% dari total pengeluaran</span>
+        <details v-if="r.details.length" class="detail-box">
+          <summary>Lihat rincian ({{ r.details.length }})</summary>
+          <div v-for="(d, di) in r.details" :key="di" class="detail-line">
+            <span>{{ d.nama }}</span><span class="detail-val">{{ d.value }}</span>
+          </div>
+        </details>
       </div>
     </div>
+    <p v-if="finPubView.note" class="note-box">{{ finPubView.note }}</p>
   </section>
 
-  <p class="note">Data contoh. Angka resmi disusun bendahara paguyuban dan dapat diminta di sekretariat.</p>
+  <section v-else class="panel empty">
+    <span class="icon empty-icon">receipt_long</span>
+    <b>Laporan {{ finPubView.label }} belum tersedia</b>
+    <span>Bulan yang sudah ada laporannya ditandai lebih tegas pada pilihan bulan di atas.</span>
+  </section>
+
+  <p class="note">Angka resmi disusun bendahara paguyuban. Pertanyaan lebih lanjut dapat disampaikan ke sekretariat.</p>
 </template>
 
 <style scoped>
@@ -138,4 +125,16 @@ const summary = computed(() => [
 .bar-fill { height: 100%; border-radius: 999px; }
 .row-pct { font-size: 12px; color: #8A7563; }
 .note { font-size: 12px; color: #8A7563; margin: 0; }
+.month-chip.off { opacity: .45; }
+.note-box { margin: 0; padding: 12px 14px; background: #FAF6F0; border: 1px solid #EFE6DA; border-radius: 12px; font-size: 13px; color: #5E4B3C; }
+.empty { align-items: center; text-align: center; padding: 36px 20px; color: #8A7563; font-size: 13px; }
+.empty b { color: #2A1D14; font-size: 15px; }
+.empty-icon { font-size: 36px; color: #D9CBB8; }
+.detail-box { margin-top: 2px; font-size: 13px; }
+.detail-box summary { cursor: pointer; font-weight: 700; color: #A84503; font-size: 12px; }
+.detail-line { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #F3ECE2; color: #5E4B3C; }
+.detail-line:first-of-type { margin-top: 6px; }
+.detail-val { font-weight: 700; white-space: nowrap; color: #2A1D14; }
+.inc-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #F3ECE2; }
+.inc-row:first-of-type { border-top: 0; }
 </style>

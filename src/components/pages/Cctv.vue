@@ -1,101 +1,71 @@
 <script setup>
+import { onMounted, onUnmounted, reactive } from 'vue'
 import { usePortal } from '../../composables/usePortal'
 
-const { cams, notifyMe } = usePortal()
+const { state, isAdmin, cctvStart, cctvStop, cctvList, cctvForm, setCctvField, cctvFormNew, cctvFormClose, cctvSave } = usePortal()
+onMounted(cctvStart)
+onUnmounted(cctvStop)
+
+// iframe baru dimuat saat "Tonton" ditekan, supaya tidak membuka semua stream sekaligus
+const live = reactive({})
 </script>
 
 <template>
   <section class="cctv-wrap">
-    <div class="cam-grid">
-      <div v-for="(cam, ci) in cams" :key="ci" class="cam-tile">{{ cam }}</div>
+    <div v-if="isAdmin" class="admin-bar">
+      <span class="admin-note">Tempel link embed (https) dari Bardi untuk tiap kamera.</span>
+      <button class="add-btn" @click="cctvFormNew"><span class="icon">add</span>Tambah Kamera</button>
     </div>
-    <div class="overlay">
-      <div class="overlay-card">
-        <span class="overlay-icon icon">videocam</span>
-        <span class="overlay-tag">SEGERA HADIR</span>
-        <span class="overlay-title">Pantau CCTV Komplek</span>
-        <span class="overlay-desc">Warga akan dapat melihat kamera di gerbang, jalan utama, dan fasilitas umum langsung dari portal.</span>
-        <button class="overlay-btn" @click="notifyMe">Kabari Saya</button>
+
+    <form v-if="cctvForm" class="cam-form" @submit.prevent="cctvSave">
+      <input :value="cctvForm.name" placeholder="Nama kamera, mis. Gerbang Utama" @input="setCctvField('name')($event)" />
+      <input :value="cctvForm.url" placeholder="https://… (link embed Bardi)" inputmode="url" @input="setCctvField('url')($event)" />
+      <div class="form-actions">
+        <button type="submit" class="btn-dark">Simpan</button>
+        <button type="button" class="btn-outline" @click="cctvFormClose">Batal</button>
       </div>
+    </form>
+
+    <div v-if="cctvList.length" class="cam-grid">
+      <div v-for="c in cctvList" :key="c.id" class="cam-tile">
+        <iframe v-if="live[c.id]" :src="c.url" :title="c.name" allow="fullscreen; autoplay" allowfullscreen referrerpolicy="no-referrer"></iframe>
+        <button v-else class="play" @click="live[c.id] = true"><span class="icon">play_circle</span>Tonton</button>
+        <div class="cam-bar">
+          <span class="cam-name">{{ c.name }}</span>
+          <span v-if="isAdmin" class="cam-actions">
+            <button class="mini icon" aria-label="Ubah" @click="c.edit">edit</button>
+            <button class="mini icon" aria-label="Hapus" @click="c.del">delete</button>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div v-else-if="state.cctvLoaded" class="empty">
+      <span class="icon empty-icon">videocam_off</span>
+      <span>Belum ada kamera yang ditambahkan.</span>
     </div>
   </section>
 </template>
 
 <style scoped>
-.cctv-wrap {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid #EFE6DA;
-  background: #fff;
-}
-.cam-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 8px;
-  padding: 8px;
-  filter: blur(2px);
-  opacity: 0.6;
-}
-.cam-tile {
-  aspect-ratio: 16 / 10;
-  border-radius: 12px;
-  background: repeating-linear-gradient(135deg, #3A2C22 0 10px, #33261D 10px 20px);
-  display: flex;
-  align-items: flex-end;
-  padding: 10px;
-  color: #D9C7B2;
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
-}
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.overlay-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 28px;
-  max-width: 400px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 12px 40px rgba(42, 29, 20, 0.15);
-}
-.overlay-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: #EFE8E0;
-  color: #5B4A3E;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-}
-.overlay-tag {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #A84503;
-}
-.overlay-title { font-size: 20px; font-weight: 800; }
-.overlay-desc { font-size: 14px; color: #5E4B3C; line-height: 1.6; text-wrap: pretty; }
-.overlay-btn {
-  margin-top: 6px;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 12px;
-  background: #2A1D14;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
+.cctv-wrap { display: flex; flex-direction: column; gap: 14px; }
+.admin-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-note { font-size: 13px; color: #8A7563; }
+.add-btn { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border: 0; border-radius: 12px; background: #2A1D14; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.add-btn .icon { font-size: 18px; }
+.cam-form { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #EFE6DA; border-radius: 16px; }
+.cam-form input { padding: 12px 14px; border: 1px solid #EFE6DA; border-radius: 12px; background: #FAF6F0; font-size: 14px; color: #2A1D14; outline: none; }
+.form-actions { display: flex; gap: 8px; }
+.btn-dark { padding: 11px 18px; border: 0; border-radius: 12px; background: #0A7C3A; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-outline { padding: 11px 18px; border: 1px solid #EFE6DA; border-radius: 12px; background: #fff; color: #2A1D14; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.cam-tile { position: relative; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: repeating-linear-gradient(135deg, #3A2C22 0 10px, #33261D 10px 20px); }
+.cam-tile iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.play { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.play .icon { font-size: 44px; }
+.cam-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, .65)); color: #fff; pointer-events: none; }
+.cam-name { font-size: 12px; font-weight: 700; }
+.cam-actions { display: flex; gap: 6px; pointer-events: auto; }
+.mini { width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .9); color: #2A1D14; font-size: 16px; cursor: pointer; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 0; font-size: 14px; color: #8A7563; background: #fff; border: 1px solid #EFE6DA; border-radius: 20px; }
+.empty-icon { font-size: 36px; }
 </style>

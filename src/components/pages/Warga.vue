@@ -1,7 +1,7 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
 
-const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList, wargaEmpty } = usePortal()
+const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFilters, wargaSortOpts, wargaSummary, wargaList, wargaEmpty } = usePortal()
 </script>
 
 <template>
@@ -22,9 +22,29 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList
         <span class="icon">person_add</span>Tambah Warga
       </button>
     </div>
-    <div class="filters">
-      <button v-for="(f, fi) in wargaFilters" :key="fi" class="filter-chip" :style="{ borderColor: f.bd, background: f.bg, color: f.fg }" @click="f.pick">{{ f.label }}</button>
+
+    <div class="filter-panel">
+      <div class="filter-row">
+        <span class="filter-label">Status</span>
+        <div class="chips">
+          <button v-for="(f, fi) in wargaFilters" :key="fi" class="filter-chip" :style="{ borderColor: f.bd, background: f.bg, color: f.fg }" @click="f.pick">{{ f.label }}</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Koridor</span>
+        <div class="chips">
+          <button v-for="(f, fi) in koridorFilters" :key="fi" class="filter-chip" :style="{ borderColor: f.bd, background: f.bg, color: f.fg }" @click="f.pick">{{ f.label.replace('Semua Koridor', 'Semua') }}</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Urutkan</span>
+        <div class="chips">
+          <button v-for="(f, fi) in wargaSortOpts" :key="fi" class="filter-chip" :style="{ borderColor: f.bd, background: f.bg, color: f.fg }" @click="f.pick">{{ f.label }}</button>
+        </div>
+      </div>
     </div>
+
+    <div class="summary">{{ wargaSummary }}</div>
     <div class="rows">
       <div v-for="(w, wi) in wargaList" :key="wi" class="row">
         <div class="row-blok">{{ w.blok }}</div>
@@ -34,8 +54,10 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList
         </div>
         <span v-if="isAdminWarga" class="row-phone">{{ w.phone }}</span>
         <span class="row-status" :style="{ background: w.bg, color: w.fg }">{{ w.status }}</span>
-        <button v-if="isAdminWarga" class="edit-btn icon" aria-label="Ubah" @click="w.edit">edit</button>
-        <button v-if="isAdminWarga" class="edit-btn icon" aria-label="Hapus" @click="w.del">delete</button>
+        <div v-if="isAdminWarga" class="row-actions">
+          <button class="edit-btn icon" aria-label="Ubah" @click="w.edit">edit</button>
+          <button class="edit-btn icon" aria-label="Hapus" @click="w.del">delete</button>
+        </div>
       </div>
       <div v-if="wargaEmpty" class="empty">Tidak ada data yang cocok.</div>
     </div>
@@ -146,8 +168,9 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList
   flex-wrap: wrap;
 }
 .row-blok {
-  width: 40px;
+  min-width: 40px;
   height: 40px;
+  padding: 0 6px;
   flex-shrink: 0;
   border-radius: 12px;
   background: #F7EFE5;
@@ -155,9 +178,10 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
 }
+.row-actions { display: flex; gap: 8px; }
 .row-info {
   flex: 1;
   min-width: 150px;
@@ -191,5 +215,54 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, wargaList
   text-align: center;
   font-size: 14px;
   color: #8A7563;
+}
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #FAF6F0;
+  border: 1px solid #EFE6DA;
+  border-radius: 14px;
+}
+.filter-row { display: flex; align-items: center; gap: 12px; }
+.filter-label {
+  width: 56px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8A7563;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.filter-panel .filter-chip { padding: 6px 12px; font-size: 12px; }
+.summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5E4B3C;
+  margin-bottom: -6px;
+}
+@media (max-width: 560px) {
+  .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "blok info status" ". phone actions";
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .row-blok { grid-area: blok; }
+  .row-info { grid-area: info; min-width: 0; }
+  .row-nama { overflow-wrap: anywhere; }
+  .row-status { grid-area: status; font-size: 11px; padding: 3px 8px; align-self: start; }
+  .row-phone { grid-area: phone; min-width: 0; align-self: center; }
+  .row-actions { grid-area: actions; }
+  .row:not(:has(.row-phone)) { grid-template-areas: "blok info status"; }
+  .filter-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .filter-label { width: auto; }
+  .add-btn { width: 100%; justify-content: center; }
 }
 </style>

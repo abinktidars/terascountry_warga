@@ -1,7 +1,27 @@
 <script setup>
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { usePortal } from '../../composables/usePortal'
 
-const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, contacts, heroImageUrl } = usePortal()
+const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, contacts, heroImages } = usePortal()
+
+const SLIDE_MS = 5000
+const current = ref(0)
+const slideIndex = computed(() => (current.value < heroImages.value.length ? current.value : 0))
+let timer = null
+
+function go(i) {
+  const n = heroImages.value.length
+  if (n) current.value = (i + n) % n
+  restart()
+}
+function restart() {
+  clearInterval(timer)
+  timer = null
+  if (heroImages.value.length > 1) timer = setInterval(() => { current.value = (slideIndex.value + 1) % heroImages.value.length }, SLIDE_MS)
+}
+watch(() => heroImages.value.length, restart)
+onMounted(restart)
+onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
@@ -15,8 +35,24 @@ const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, conta
         <button class="btn-secondary" @click="goKegiatan">Lihat Kegiatan</button>
       </div>
     </div>
-    <div class="hero-image" :class="{ 'has-image': heroImageUrl }">
-      <img v-if="heroImageUrl" :src="heroImageUrl" alt="Suasana Teras Country" />
+    <div class="hero-image" :class="{ 'has-image': heroImages.length }">
+      <template v-if="heroImages.length">
+        <img
+          v-for="(img, i) in heroImages"
+          :key="img.path || img.url"
+          :src="img.url"
+          :class="{ active: i === slideIndex }"
+          :aria-hidden="i !== slideIndex"
+          alt="Suasana Teras Country"
+        />
+        <template v-if="heroImages.length > 1">
+          <button type="button" class="hero-nav prev" aria-label="Foto sebelumnya" @click="go(slideIndex - 1)"><span class="icon">chevron_left</span></button>
+          <button type="button" class="hero-nav next" aria-label="Foto berikutnya" @click="go(slideIndex + 1)"><span class="icon">chevron_right</span></button>
+          <div class="hero-dots">
+            <button v-for="(img, i) in heroImages" :key="i" type="button" :class="{ active: i === slideIndex }" :aria-label="`Foto ${i + 1}`" @click="go(i)"></button>
+          </div>
+        </template>
+      </template>
       <span v-else>Foto hero belum diunggah</span>
     </div>
   </section>
@@ -166,7 +202,43 @@ const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, conta
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
+.hero-image img.active { opacity: 1; }
+.hero-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #2A1D14;
+  cursor: pointer;
+}
+.hero-nav.prev { left: 12px; }
+.hero-nav.next { right: 12px; }
+.hero-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.hero-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+}
+.hero-dots button.active { background: #fff; width: 20px; border-radius: 4px; }
 .hero-image.has-image { background: #EFE6DA; }
 
 .services-section {

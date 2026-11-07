@@ -14,7 +14,7 @@ export const routes = [
   { path: '/paguyuban', name: 'paguyuban', component: page('Paguyuban') },
   { path: '/kegiatan', name: 'kegiatan', component: page('Kegiatan') },
   { path: '/piket', name: 'piket', component: page('Piket') },
-  { path: '/cctv', name: 'cctv', component: page('Cctv') },
+  { path: '/cctv', name: 'cctv', component: page('Cctv'), meta: { auth: true } },
   { path: '/keluhan', name: 'keluhan', component: page('Keluhan') },
   { path: '/surat', name: 'surat', component: page('Surat') },
   { path: '/aset', name: 'aset', component: page('Aset') },
@@ -24,10 +24,15 @@ export const routes = [
 
   { path: '/admin', name: 'adm_dash', component: page('AdmDash'), meta: { auth: true, admin: true } },
   { path: '/admin/ipl', name: 'adm_ipl', component: page('AdmIpl'), meta: { auth: true, admin: true } },
+  { path: '/admin/keuangan', name: 'adm_keuangan', component: page('AdmKeuangan'), meta: { auth: true, admin: true } },
   { path: '/admin/keluhan', name: 'adm_keluhan', component: page('AdmKeluhan'), meta: { auth: true, admin: true } },
   { path: '/admin/warga', name: 'adm_warga', component: page('Warga'), meta: { auth: true, admin: true } },
   { path: '/admin/paguyuban', name: 'adm_paguyuban', component: page('AdmPaguyuban'), meta: { auth: true, admin: true } },
   { path: '/admin/pengumuman', name: 'adm_info', component: page('AdmInfo'), meta: { auth: true, admin: true } },
+  { path: '/admin/kegiatan', name: 'adm_kegiatan', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'events' } },
+  { path: '/admin/aset', name: 'adm_aset', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'assets' } },
+  { path: '/admin/sosial', name: 'adm_sosial', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'social' } },
+  { path: '/admin/faq', name: 'adm_faq', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'faq' } },
   { path: '/admin/piket', name: 'adm_piket', component: page('AdmPiket'), meta: { auth: true, admin: true } },
 
   { path: '/:pathMatch(.*)*', redirect: { name: 'beranda' } }

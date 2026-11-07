@@ -92,7 +92,6 @@ function scrollSecurityCarousel(direction) {
       <div class="schedule-grid">
         <div class="schedule-th">Hari</div>
         <div class="schedule-th">Pagi</div>
-        <div class="schedule-th">Siang</div>
         <div class="schedule-th">Malam</div>
         <div v-for="(c, ci) in piketCells" :key="ci" class="schedule-cell" :style="{ background: c.bg, color: c.fg, fontWeight: c.w }">{{ c.text }}</div>
       </div>
@@ -232,7 +231,7 @@ function scrollSecurityCarousel(direction) {
 .schedule-grid {
   min-width: 560px;
   display: grid;
-  grid-template-columns: 110px repeat(3, minmax(0, 1fr));
+  grid-template-columns: 110px repeat(2, minmax(0, 1fr));
   font-size: 13px;
 }
 .schedule-th {

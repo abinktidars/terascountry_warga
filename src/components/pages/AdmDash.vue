@@ -1,10 +1,13 @@
 <script setup>
+import { onMounted, onUnmounted } from 'vue'
 import { usePortal } from '../../composables/usePortal'
 
 const {
   admIpl, admStats, pendingUnits, noPending, admComplaintsTop,
-  goAdmIpl, goAdmKeluhan, goAdmInfo, addWarga, exportReport
+  goAdmIpl, goAdmKeluhan, goAdmInfo, addWarga, exportReport, iplStart, iplStop
 } = usePortal()
+onMounted(iplStart)
+onUnmounted(iplStop)
 </script>
 
 <template>
@@ -12,7 +15,7 @@ const {
     <div class="hero-card">
       <div class="hero-head">
         <div class="hero-text">
-          <span class="hero-label">Penerimaan IPL Oktober 2026</span>
+          <span class="hero-label">Penerimaan IPL {{ admIpl.period }}</span>
           <span class="hero-value">{{ admIpl.collectedFmt }}</span>
         </div>
         <span class="hero-target">dari target {{ admIpl.targetFmt }} · {{ admIpl.pct }}%</span>
@@ -20,7 +23,7 @@ const {
       <div class="progress-track">
         <div class="progress-fill" :style="{ width: admIpl.pctCss }"></div>
       </div>
-      <span class="hero-foot">{{ admIpl.paidUnits }} dari 320 unit sudah membayar</span>
+      <span class="hero-foot">{{ admIpl.paidUnits }} dari {{ admIpl.totalUnits }} unit sudah membayar</span>
     </div>
     <button v-for="(st, si) in admStats" :key="si" class="stat-card" @click="st.go">
       <span class="stat-icon" :style="{ background: st.tint, color: st.color }">

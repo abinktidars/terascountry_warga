@@ -1,7 +1,7 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
 
-const { ann, setAnnTitle, setAnnBody, audOpts, annBtnBg, publishAnn, admAnnouncements, heroImageUrl, heroImageUploading, uploadHeroImage } = usePortal()
+const { ann, setAnnTitle, setAnnBody, audOpts, annBtnBg, publishAnn, admAnnouncements, heroImages, heroImageUploading, uploadHeroImage, removeHeroImage, MAX_HERO_IMAGES } = usePortal()
 
 function onHeroImageChange(event) {
   const file = event.target.files?.[0]
@@ -14,16 +14,21 @@ function onHeroImageChange(event) {
   <div class="content">
     <section class="hero-settings">
       <div class="hero-copy">
-        <span class="section-title">Foto Beranda</span>
-        <span class="hero-hint">Gambar utama yang tampil di homepage publik. JPG, PNG, atau WebP, maksimal 5 MB.</span>
+        <span class="section-title">Foto Carousel Beranda</span>
+        <span class="hero-hint">Foto yang berganti otomatis di homepage publik. JPG, PNG, atau WebP, maksimal 5 MB per foto, hingga {{ MAX_HERO_IMAGES }} foto.</span>
       </div>
-      <div class="hero-preview" :class="{ 'has-image': heroImageUrl }">
-        <img v-if="heroImageUrl" :src="heroImageUrl" alt="Preview foto beranda" />
-        <span v-else>Belum ada foto beranda</span>
+      <div class="hero-thumbs">
+        <div v-for="(img, i) in heroImages" :key="img.path || img.url" class="hero-thumb">
+          <img :src="img.url" :alt="`Foto carousel ${i + 1}`" />
+          <button type="button" class="thumb-remove" :disabled="heroImageUploading" :aria-label="`Hapus foto ${i + 1}`" @click="removeHeroImage(img.path)">
+            <span class="icon">close</span>
+          </button>
+        </div>
+        <span v-if="!heroImages.length" class="hero-empty">Belum ada foto carousel</span>
       </div>
-      <label class="upload-btn" :class="{ uploading: heroImageUploading }">
-        <span class="icon">{{ heroImageUploading ? 'hourglass_top' : 'upload' }}</span>
-        {{ heroImageUploading ? 'Mengunggah…' : heroImageUrl ? 'Ganti foto' : 'Upload foto' }}
+      <label v-if="heroImages.length < MAX_HERO_IMAGES" class="upload-btn" :class="{ uploading: heroImageUploading }">
+        <span class="icon">{{ heroImageUploading ? 'hourglass_top' : 'add_photo_alternate' }}</span>
+        {{ heroImageUploading ? 'Memproses…' : 'Tambah foto' }}
         <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="heroImageUploading" @change="onHeroImageChange" />
       </label>
     </section>
@@ -86,24 +91,38 @@ function onHeroImageChange(event) {
   gap: 6px;
 }
 .hero-hint { font-size: 12px; color: #8A7563; line-height: 1.5; }
-.hero-preview {
+.hero-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 72px;
+  align-items: center;
+}
+.hero-thumb {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 108px;
+  width: 112px;
+  height: 72px;
   overflow: hidden;
   border-radius: 8px;
-  background: repeating-linear-gradient(135deg, #F3ECE2 0 12px, #EDE3D6 12px 24px);
-  color: #8A7563;
-  font-size: 12px;
+  background: #EFE6DA;
 }
-.hero-preview img {
+.hero-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb-remove {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(42, 29, 20, 0.72);
+  color: #fff;
+  cursor: pointer;
 }
+.thumb-remove .icon { font-size: 16px; }
+.thumb-remove:disabled { opacity: 0.5; cursor: wait; }
+.hero-empty { font-size: 12px; color: #8A7563; }
 .upload-btn {
   display: inline-flex;
   align-items: center;
@@ -246,7 +265,6 @@ function onHeroImageChange(event) {
 .del-btn:hover { background: #FDE9DC; }
 @media (max-width: 700px) {
   .hero-settings { grid-template-columns: 1fr; }
-  .hero-preview { min-height: 160px; }
   .upload-btn { justify-self: start; }
 }
 </style>

@@ -92,7 +92,7 @@ function removeGuard(guard) {
         <thead>
           <tr>
             <th>Hari</th>
-            <th v-for="shift in ['Pagi', 'Siang', 'Malam']" :key="shift">{{ shift }}</th>
+            <th v-for="shift in ['Pagi', 'Malam']" :key="shift">{{ shift }}</th>
           </tr>
         </thead>
         <tbody>

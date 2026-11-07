@@ -45,6 +45,17 @@ service cloud.firestore {
       allow write: if isPengurus();
     }
 
+    // pembayaran IPL per unit per tahun (dikelola pengurus)
+    match /ipl/{id} {
+      allow read, write: if isPengurus();
+    }
+
+    // laporan keuangan bulanan: warga hanya melihat yang sudah dipublikasikan, pengurus mengelola semua
+    match /finance/{id} {
+      allow read: if isPengurus() || (isWargaOrPengurus() && resource.data.published == true);
+      allow write: if isPengurus();
+    }
+
     // keluhan warga
     match /complaints/{id} {
       allow read: if isWargaOrPengurus();
@@ -58,14 +69,20 @@ service cloud.firestore {
       allow write: if isPengurus();
     }
 
+    // CCTV: daftar kamera (nama + URL embed) — hanya warga/pengurus yang login, pengurus mengelola
+    match /cctv/{id} {
+      allow read: if isWargaOrPengurus();
+      allow write: if isPengurus();
+    }
+
     match /siteContent/homepage {
       allow read: if true;
       allow write: if isPengurus();
     }
 
-    // data referensi: kegiatan, piket, aset, sosial, paguyuban — baca publik, tulis pengurus saja
+    // data referensi: kegiatan, piket, aset, sosial, paguyuban, faq — baca publik, tulis pengurus saja
     match /{collection}/{id} {
-      allow read: if collection in ['events', 'piket', 'assets', 'social', 'paguyuban'];
+      allow read: if collection in ['events', 'piket', 'assets', 'social', 'paguyuban', 'faq'];
       allow write: if isPengurus();
     }
 
