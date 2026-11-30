@@ -159,7 +159,19 @@ onUnmounted(iplStop)
       </div>
       <div v-if="iplSheet.hint" class="hint">{{ iplSheet.hint }}</div>
 
-      <div class="step-label">3. Konfirmasi</div>
+      <div class="step-label">3. Nominal</div>
+      <div v-if="iplSheet.showCustom" class="amt-box">
+        <label class="amt-toggle"><input type="checkbox" :checked="iplSheet.custom" @change="iplSheet.toggleCustom" /> Nominal custom (tidak sesuai tarif {{ iplSheet.rateFmt }}/bulan)</label>
+        <div v-if="iplSheet.custom" class="amt-field">
+          <span class="amt-prefix">Rp</span>
+          <input class="amt-input" inputmode="numeric" :value="iplSheet.customVal" @input="iplSheet.setCustomVal" placeholder="Nominal per bulan" />
+        </div>
+        <div v-if="iplSheet.customErr" class="amt-err">{{ iplSheet.customErr }}</div>
+        <div v-else class="hint">{{ iplSheet.custom ? 'Nominal ini berlaku untuk setiap bulan yang dipilih.' : 'Memakai tarif standar.' }}</div>
+      </div>
+      <div v-else class="hint">Pilih bulan yang belum lunas untuk mengatur nominal.</div>
+
+      <div class="step-label">4. Konfirmasi</div>
       <div class="sheet-actions">
         <button class="primary-btn" :disabled="!iplSheet.canPay" @click="iplSheet.pay">{{ iplSheet.canPay ? iplSheet.payLabel : 'Tandai Lunas' }}</button>
         <button v-if="iplSheet.canUndo" class="ghost-btn" @click="iplSheet.undo">{{ iplSheet.undoLabel }}</button>
@@ -235,6 +247,12 @@ onUnmounted(iplStop)
 .month-btn.paid { background: #DDF1E4; border-color: #BFE3CB; color: #0A5C2C; }
 .month-btn.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
 .hint { font-size: 12px; color: #8A7563; }
+.amt-box { display: flex; flex-direction: column; gap: 8px; }
+.amt-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #2A1D14; cursor: pointer; }
+.amt-field { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #EFE6DA; border-radius: 12px; background: #FAF6F0; }
+.amt-prefix { font-size: 13px; font-weight: 700; color: #8A7563; }
+.amt-input { flex: 1; border: 0; background: none; padding: 11px 0; font-size: 14px; font-weight: 700; outline: none; color: #2A1D14; }
+.amt-err { font-size: 12px; font-weight: 600; color: #9A3412; }
 .sheet-actions { display: flex; flex-direction: column; gap: 8px; }
 .primary-btn { padding: 13px 14px; border: 0; border-radius: 12px; background: #0A7C3A; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
 .primary-btn:disabled { background: #E6DDD0; color: #A8998A; cursor: not-allowed; }

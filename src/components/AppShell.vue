@@ -83,7 +83,7 @@ watch(collapsed, (v) => {
       </header>
 
       <div v-if="notifOpen" class="notif-dropdown">
-        <div v-for="(n, ni) in notifs" :key="ni" class="notif-item">
+        <div v-for="(n, ni) in notifs" :key="ni" class="notif-item" :class="{ link: n.go }" @click="n.go && n.go()">
           <span class="icon notif-icon">{{ n.icon }}</span>
           <div class="notif-text">
             <span class="notif-msg">{{ n.text }}</span>
@@ -432,6 +432,8 @@ watch(collapsed, (v) => {
   border-radius: 10px;
 }
 .notif-icon { font-size: 20px; color: #A84503; }
+.notif-item.link { cursor: pointer; }
+.notif-item.link:hover { background: #FAF6F0; }
 .notif-text {
   display: flex;
   flex-direction: column;

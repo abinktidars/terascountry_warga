@@ -106,7 +106,7 @@ onUnmounted(() => { iplStop(); finStop() })
       <button class="btn-danger" @click="finSave(false)">Tarik dari Warga</button>
     </template>
   </section>
-  <p class="foot">Pemasukan IPL dihitung otomatis dari data Kelola IPL (pemasukan lainnya diisi manual) dan disimpan sebagai snapshot setiap kali laporan disimpan. Warga hanya melihat laporan yang berstatus Dipublikasikan.</p>
+  <p class="foot">Pemasukan IPL dihitung otomatis dari data IPL (pemasukan lainnya diisi manual) dan disimpan sebagai snapshot setiap kali laporan disimpan. Warga hanya melihat laporan yang berstatus Dipublikasikan.</p>
 </template>
 
 <style scoped>

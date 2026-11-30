@@ -5,7 +5,7 @@ import logoTc from '../assets/logo-tc.png'
 const {
   wide, narrow, backHome,
   loginSub, loginTabs, state, setLoginId, setLoginPw, pwType, pwIcon, togglePw,
-  loginBtn, fillDemo, loginDemoPengurus, loginDemoWarga, doLogin
+  loginBtn, loginLabel, loginPlaceholder, setLoginMode, setReg, doRegister, doLogin
 } = usePortal()
 </script>
 
@@ -36,40 +36,57 @@ const {
           <span class="subtitle">{{ loginSub }}</span>
         </div>
 
-        <div class="tabs">
+        <div v-if="state.loginMode === 'masuk'" class="tabs">
           <button v-for="t in loginTabs" :key="t.label" class="tab" :style="{ background: t.bg, color: t.fg, boxShadow: t.sh }" @click="t.pick">{{ t.label }}</button>
         </div>
 
-        <div class="fields">
-          <!-- <label class="field">Email
-            <input :value="state.loginId" @input="setLoginId" placeholder="nama@terascountry.id" />
+        <form v-if="state.loginMode === 'masuk'" class="fields" @submit.prevent="doLogin">
+          <label class="field">{{ loginLabel }}
+            <input :value="state.loginId" @input="setLoginId" :placeholder="loginPlaceholder" :inputmode="state.loginTab === 'pengurus' ? 'email' : 'tel'" autocomplete="username" />
           </label>
           <label class="field">Kata Sandi
             <div class="pw-wrap">
-              <input :type="pwType" :value="state.loginPw" @input="setLoginPw" placeholder="••••••••" class="pw-input" />
-              <button class="pw-toggle icon" aria-label="Tampilkan sandi" @click="togglePw">{{ pwIcon }}</button>
+              <input :type="pwType" :value="state.loginPw" @input="setLoginPw" placeholder="••••••••" class="pw-input" autocomplete="current-password" />
+              <button type="button" class="pw-toggle icon" aria-label="Tampilkan sandi" @click="togglePw">{{ pwIcon }}</button>
             </div>
           </label>
-          <div class="row-between">
-            <label class="remember"><input type="checkbox" checked />Ingat saya</label>
-            <a href="#" class="forgot">Lupa kata sandi?</a>
-          </div>
-          <div v-if="state.loginErr" class="error">
-            <span class="icon">error</span>{{ state.loginErr }}
-          </div>
-          <button class="btn-primary" @click="doLogin">{{ loginBtn }}</button> -->
-          <button class="btn-demo-login btn-demo-warga" @click="loginDemoWarga">
-            <span class="icon">person</span>
-            Masuk sebagai Warga
-          </button>
-          <button class="btn-demo-login" @click="loginDemoPengurus">
-            <span class="icon">visibility</span>
-            Masuk sebagai Pengurus
-          </button>
-          <!-- <button class="btn-demo" @click="fillDemo">Isi otomatis akun demo</button> -->
+          <div v-if="state.loginErr" class="error"><span class="icon">error</span>{{ state.loginErr }}</div>
+          <button type="submit" class="btn-primary">{{ loginBtn }}</button>
+          <button v-if="state.loginTab === 'warga'" type="button" class="btn-demo" @click="setLoginMode('daftar')">Belum punya akun? Daftar</button>
+        </form>
+
+        <div v-else-if="state.regDone" class="fields">
+          <div class="ok-box"><span class="icon">check_circle</span>Pendaftaran terkirim. Akun Anda aktif setelah disetujui pengurus. Silakan coba masuk beberapa saat lagi.</div>
+          <button class="btn-primary" @click="setLoginMode('masuk')">Kembali ke halaman masuk</button>
         </div>
 
-        <div class="help-box">Belum punya akun? Akun warga dibuat oleh sekretariat paguyuban. Hubungi sekretariat di Balai Warga atau WhatsApp <strong>0812-0000-0000</strong>.</div>
+        <form v-else class="fields" @submit.prevent="doRegister">
+          <label class="field">Nama Lengkap
+            <input :value="state.reg.name" @input="setReg('name')($event)" placeholder="Nama sesuai KTP" />
+          </label>
+          <div class="two">
+            <label class="field">Koridor
+              <select :value="state.reg.koridor" @change="setReg('koridor')($event)">
+                <option value="">Pilih</option>
+                <option v-for="k in 5" :key="k" :value="String(k)">Koridor {{ k }}</option>
+              </select>
+            </label>
+            <label class="field">No. Rumah
+              <input :value="state.reg.blok" @input="setReg('blok')($event)" placeholder="mis. 14" />
+            </label>
+          </div>
+          <label class="field">Nomor HP / WhatsApp
+            <input inputmode="tel" :value="state.reg.phone" @input="setReg('phone')($event)" placeholder="0812xxxxxxxx" />
+          </label>
+          <label class="field">Kata Sandi
+            <input type="password" :value="state.reg.password" @input="setReg('password')($event)" placeholder="Minimal 8 karakter" autocomplete="new-password" />
+          </label>
+          <div v-if="state.loginErr" class="error"><span class="icon">error</span>{{ state.loginErr }}</div>
+          <button type="submit" class="btn-primary" :disabled="state.regBusy">{{ state.regBusy ? 'Mengirim…' : 'Kirim Pendaftaran' }}</button>
+          <button type="button" class="btn-demo" @click="setLoginMode('masuk')">Sudah punya akun? Masuk</button>
+        </form>
+
+        <div class="help-box">Akun juga bisa dibuatkan sekretariat paguyuban. Lupa kata sandi? Hubungi sekretariat di Balai Warga atau WhatsApp <strong>0812-0000-0000</strong>.</div>
       </div>
     </div>
   </div>
@@ -330,6 +347,10 @@ const {
   font-weight: 600;
   cursor: pointer;
 }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field select { padding: 13px 14px; border: 1px solid #E5D9C9; border-radius: 12px; background: #fff; font-size: 15px; color: #2A1D14; outline: none; }
+.ok-box { display: flex; gap: 8px; padding: 12px; border-radius: 10px; background: #DDF1E4; color: #0A5C2C; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.btn-primary:disabled { opacity: .6; cursor: progress; }
 .help-box {
   padding: 14px 16px;
   border-radius: 12px;

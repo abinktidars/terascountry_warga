@@ -33,7 +33,7 @@ function removeGuard(guard) {
 <template>
   <section class="schedule-card">
     <div class="schedule-copy">
-      <span class="section-title">Kelola Data Satpam</span>
+      <span class="section-title">Data Satpam</span>
       <span class="schedule-hint">Tambah, ubah, atau hapus nama dan nomor telepon satpam.</span>
     </div>
 

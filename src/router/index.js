@@ -33,6 +33,8 @@ export const routes = [
   { path: '/admin/aset', name: 'adm_aset', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'assets' } },
   { path: '/admin/sosial', name: 'adm_sosial', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'social' } },
   { path: '/admin/faq', name: 'adm_faq', component: page('AdmKonten'), meta: { auth: true, admin: true, content: 'faq' } },
+  { path: '/admin/akun', name: 'adm_akun', component: page('AdmAkun'), meta: { auth: true, admin: true } },
+  { path: '/admin/pengurus', name: 'adm_pengurus', component: page('AdmPengurus'), meta: { auth: true, admin: true } },
   { path: '/admin/piket', name: 'adm_piket', component: page('AdmPiket'), meta: { auth: true, admin: true } },
 
   { path: '/:pathMatch(.*)*', redirect: { name: 'beranda' } }

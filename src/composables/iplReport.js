@@ -5,26 +5,27 @@ const rpf = n => 'Rp ' + Number(n).toLocaleString('id-ID')
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 // periods: [{ y, m }] berurutan · satu periode = laporan bulanan, lebih dari satu = rekap
-export function buildReport({ periods, label, units, paidOf, scope, months, now }) {
+export function buildReport({ periods, label, units, paidOf, amountOf = (id, y, m, rate) => rate, scope, months, now }) {
   const nowY = now.getFullYear(), nowM = now.getMonth()
   const single = periods.length === 1, P = periods.length
   const isDue = p => p.y < nowY || (p.y === nowY && p.m <= nowM)
   const rows = units.map(u => {
     const flags = periods.map(p => paidOf(u.id, p.y).includes(p.m))
     const paidCount = flags.filter(Boolean).length
+    const paidAmt = periods.reduce((a, p, i) => a + (flags[i] ? amountOf(u.id, p.y, p.m, u.rate) : 0), 0)
     const lateP = periods.filter((p, i) => isDue(p) && !flags[i])
     const late = lateP.length
     // keterangan: bulan yang belum dibayar, dikelompokkan per tahun → "Sep, Okt 2026; Jan 2027"
     const byYear = {}
     lateP.forEach(p => { (byYear[p.y] ||= []).push(months[p.m].slice(0, 3)) })
     const lateNote = Object.keys(byYear).map(y => byYear[y].join(', ') + ' ' + y).join('; ')
-    return { ...u, flags, paidCount, late, lateNote, isPaid: flags[0], nama: u.nama === '—' ? '' : u.nama }
+    return { ...u, flags, paidCount, paidAmt, late, lateNote, isPaid: flags[0], nama: u.nama === '—' ? '' : u.nama }
   })
 
   const koridors = [...new Set(rows.map(r => r.koridor))].sort((a, b) => a - b).map(k => {
     const g = rows.filter(r => r.koridor === k)
     const target = g.reduce((a, r) => a + r.rate * P, 0)
-    const collected = g.reduce((a, r) => a + r.rate * r.paidCount, 0)
+    const collected = g.reduce((a, r) => a + r.paidAmt, 0)
     return { k, total: g.length, paidUnits: g.filter(r => r.isPaid).length, target, collected, pct: target ? Math.round(collected / target * 100) : 0 }
   })
 
@@ -33,7 +34,7 @@ export function buildReport({ periods, label, units, paidOf, scope, months, now 
   const trendPeriods = single ? months.map((_, m) => ({ y: periods[0].y, m })) : periods
   const trend = trendPeriods.map(p => {
     const target = rows.reduce((a, r) => a + r.rate, 0)
-    const collected = rows.filter(r => paidOf(r.id, p.y).includes(p.m)).reduce((a, r) => a + r.rate, 0)
+    const collected = rows.filter(r => paidOf(r.id, p.y).includes(p.m)).reduce((a, r) => a + amountOf(r.id, p.y, p.m, r.rate), 0)
     return { label: months[p.m].slice(0, 3) + (multiYear ? " '" + String(p.y).slice(2) : ''), target, collected, pct: target ? Math.round(collected / target * 100) : 0, cur: single && p.m === periods[0].m }
   })
 
@@ -96,8 +97,8 @@ export async function exportExcel(rep) {
 
   rep.rows.forEach(r => {
     const row = S
-      ? ws.addRow([r.koridor, r.blok, r.nama, r.statusLabel, r.rate, r.isPaid ? 'Lunas' : 'Belum Bayar', r.isPaid ? r.rate : 0, r.late, r.lateNote])
-      : ws.addRow([r.koridor, r.blok, r.nama, r.statusLabel, r.rate, ...r.flags.map(f => (f ? 'Lunas' : 'Belum')), r.paidCount, r.late, r.rate * r.paidCount, r.rate * r.late, r.lateNote])
+      ? ws.addRow([r.koridor, r.blok, r.nama, r.statusLabel, r.rate, r.isPaid ? 'Lunas' : 'Belum Bayar', r.paidAmt, r.late, r.lateNote])
+      : ws.addRow([r.koridor, r.blok, r.nama, r.statusLabel, r.rate, ...r.flags.map(f => (f ? 'Lunas' : 'Belum')), r.paidCount, r.late, r.paidAmt, r.rate * r.late, r.lateNote])
     row.getCell(S ? 9 : cArrears + 1).alignment = { wrapText: true, vertical: 'top' }
     row.getCell(5).numFmt = money
     const lc = row.getCell(S ? 8 : 5 + n + 2)
@@ -166,8 +167,8 @@ export function exportPdf(rep) {
     ? ['Koridor', 'Blok', 'Nama', 'Status Rumah', 'Tarif', 'Status', 'Terbayar', 'Bln Tunggak', 'Keterangan']
     : ['Koridor', 'Blok', 'Nama', 'Tarif', 'Lunas', 'Bln Tunggak', 'Terbayar', 'Tunggakan', 'Keterangan']
   const tr = rep.rows.map(r => isM
-    ? `<tr><td>${r.koridor}</td><td>${esc(r.blok)}</td><td>${esc(r.nama) || '—'}</td><td>${esc(r.statusLabel)}</td><td class="n">${rpf(r.rate)}</td><td class="${r.isPaid ? 'ok' : 'no'}">${r.isPaid ? 'Lunas' : 'Belum'}</td><td class="n">${rpf(r.isPaid ? r.rate : 0)}</td><td class="${r.late ? 'no' : ''}">${r.late}</td><td class="kt">${esc(r.lateNote) || '—'}</td></tr>`
-    : `<tr><td>${r.koridor}</td><td>${esc(r.blok)}</td><td>${esc(r.nama) || '—'}</td><td class="n">${rpf(r.rate)}</td><td>${r.paidCount}/${rep.P}</td><td class="${r.late ? 'no' : ''}">${r.late}</td><td class="n">${rpf(r.rate * r.paidCount)}</td><td class="n ${r.late ? 'no' : ''}">${rpf(r.rate * r.late)}</td><td class="kt">${esc(r.lateNote) || '—'}</td></tr>`).join('')
+    ? `<tr><td>${r.koridor}</td><td>${esc(r.blok)}</td><td>${esc(r.nama) || '—'}</td><td>${esc(r.statusLabel)}</td><td class="n">${rpf(r.rate)}</td><td class="${r.isPaid ? 'ok' : 'no'}">${r.isPaid ? 'Lunas' : 'Belum'}</td><td class="n">${rpf(r.paidAmt)}</td><td class="${r.late ? 'no' : ''}">${r.late}</td><td class="kt">${esc(r.lateNote) || '—'}</td></tr>`
+    : `<tr><td>${r.koridor}</td><td>${esc(r.blok)}</td><td>${esc(r.nama) || '—'}</td><td class="n">${rpf(r.rate)}</td><td>${r.paidCount}/${rep.P}</td><td class="${r.late ? 'no' : ''}">${r.late}</td><td class="n">${rpf(r.paidAmt)}</td><td class="n ${r.late ? 'no' : ''}">${rpf(r.rate * r.late)}</td><td class="kt">${esc(r.lateNote) || '—'}</td></tr>`).join('')
   const body = `
 <h1>${esc(rep.title)}</h1><div class="sub">Teras Country Residence · ${esc(rep.period)} · ${esc(rep.scope)}</div>
 <div class="sum"><div><b>${rpf(s.collected)}</b><span>Terkumpul (${s.pct}%)</span></div><div><b>${rpf(s.target)}</b><span>Target</span></div><div><b>${rpf(isM ? s.outstanding : s.arrears)}</b><span>${isM ? 'Belum terkumpul' : 'Tunggakan'}</span></div><div><b>${s.units}</b><span>Unit ditagih</span></div></div>

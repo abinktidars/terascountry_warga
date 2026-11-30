@@ -1,8 +1,8 @@
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch } from 'vue'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, query, where } from 'firebase/firestore'
+import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, deleteField, query, where } from 'firebase/firestore'
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage'
-import { auth, db, storage } from '../firebase'
+import { auth, db, storage, createAccountSeparately, registerPending } from '../firebase'
 import { router, routes } from '../router'
 import { createContent } from './content'
 import { buildReport, exportExcel, exportPdf, exportInfographic } from './iplReport'
@@ -36,7 +36,7 @@ const MODS = [
 const HIDDEN_MODS = ['surat', 'cctv']
 
 const PAGE_TITLES = { profil: 'Profil Saya' }
-const ADM_TITLES = { adm_dash: 'Dashboard Pengurus', adm_ipl: 'Kelola IPL', adm_keuangan: 'Kelola Laporan Keuangan', adm_keluhan: 'Kelola Keluhan', adm_warga: 'Kelola Data Warga', adm_paguyuban: 'Kelola Paguyuban', adm_info: 'Pengumuman', adm_piket: 'Jadwal Piket', adm_kegiatan: 'Kelola Kegiatan', adm_aset: 'Kelola Aset Komplek', adm_sosial: 'Kelola Info Sosial', adm_faq: 'Kelola FAQ' }
+const ADM_TITLES = { adm_dash: 'Dashboard Pengurus', adm_ipl: 'IPL', adm_keuangan: 'Laporan Keuangan', adm_keluhan: 'Keluhan', adm_warga: 'Data Warga', adm_paguyuban: 'Paguyuban', adm_info: 'Pengumuman', adm_piket: 'Jadwal Piket', adm_kegiatan: 'Kegiatan', adm_aset: 'Aset Komplek', adm_sosial: 'Info Sosial', adm_faq: 'FAQ', adm_pengurus: 'Admin Pengurus', adm_akun: 'Akun Warga' }
 
 // [blok, unit, nama]  (default status is derived separately so the C2 No. 14
 // special-case from the original prototype — which flips with paidUpTo — can
@@ -114,8 +114,8 @@ const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
   drawer: false, notif: false, pay: false, paid: false, payMonths: null, method: 'va', paidUpTo: 8,
-  q: '', wf: 'Semua', kf: 0, ipl: {}, fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
-  loginTab: 'warga', loginId: '', loginPw: '', showPw: false, loginErr: '',
+  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
+  loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
   complaints: [
     { id: 'K-0415', cat: 'Keamanan', date: '4 Okt', desc: 'Ada orang tidak dikenal mondar-mandir di Blok D malam hari.', lokasi: 'Jl. Teras Indah Blok D', status: 'Diterima', reporter: 'Agus Firmansyah', mine: false },
@@ -168,7 +168,7 @@ function authErrorMessage(code) {
     case 'auth/invalid-email':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email atau kata sandi salah.'
+      return 'Nomor HP/email atau kata sandi salah.'
     case 'auth/too-many-requests':
       return 'Terlalu banyak percobaan. Coba lagi nanti.'
     default:
@@ -182,6 +182,19 @@ async function loadProfile(uid) {
   return state.profile
 }
 
+// ── hak akses pengurus ──
+// users/{uid}.perms = daftar kunci menu yang boleh diakses. Pengurus lama tanpa field `perms` = akses penuh.
+// 'adm_pengurus' = boleh mengatur pengurus & hak akses. Dashboard selalu bisa dibuka.
+const ADM_PERM_GROUPS = [
+  ['Operasional', [['adm_ipl', 'IPL'], ['adm_keuangan', 'Laporan Keuangan']]],
+  ['Konten', [['adm_info', 'Pengumuman'], ['adm_kegiatan', 'Kegiatan'], ['adm_sosial', 'Info Sosial'], ['adm_keluhan', 'Keluhan']]],
+  ['Data', [['adm_warga', 'Warga'], ['adm_paguyuban', 'Paguyuban'], ['adm_aset', 'Aset'], ['adm_piket', 'Jadwal Piket'], ['adm_faq', 'FAQ'], ['adm_akun', 'Akun Warga']]],
+  ['Pengaturan', [['adm_pengurus', 'Admin Pengurus']]]
+]
+const ADM_ALL_PERMS = ADM_PERM_GROUPS.flatMap(g => g[1].map(x => x[0]))
+const permsOf = p => (p && Array.isArray(p.perms) ? p.perms : ADM_ALL_PERMS)
+const canAccess = (role, profile, key) => role === 'pengurus' && (key === 'adm_dash' || permsOf(profile).includes(key))
+const hasPerm = key => canAccess(state.role, state.profile, key)
 const homeFor = role => role === 'pengurus' ? 'adm_dash' : 'beranda'
 
 function applyRole(role) {
@@ -210,6 +223,7 @@ router.beforeEach(async to => {
   if (to.name === 'login') return state.role === 'public' ? true : { name: homeFor(state.role) }
   if (to.meta.auth && state.role === 'public') { state.redirect = to.name; state.loginErr = ''; state.loginTab = 'warga'; return { name: 'login' } }
   if (to.meta.admin && state.role !== 'pengurus') return { name: 'beranda' }
+  if (to.meta.admin && !hasPerm(to.name)) return { name: 'adm_dash' }
 })
 
 router.afterEach(to => {
@@ -368,7 +382,7 @@ const openComplaints = computed(() => state.complaints.filter(c => c.status !== 
 function mk(key, label, icon, extra) {
   const active = state.page === key
   return {
-    label, icon,
+    key, label, icon,
     go: () => go(key),
     navBg: active ? '#F7EFE5' : 'transparent',
     navFg: active ? '#A84503' : '#4A3828',
@@ -381,12 +395,13 @@ function mk(key, label, icon, extra) {
 }
 const portalItems = computed(() => MODS.filter(m => !HIDDEN_MODS.includes(m[0])).map(m => mk(m[0], m[1], m[2])))
 const navGroups = computed(() => isAdmin.value
-  ? [
+  ? ([
       { title: 'Ringkasan', items: [mk('adm_dash', 'Dashboard', 'space_dashboard')] },
-      { title: 'Data & Konten', items: [mk('adm_warga', 'Kelola Warga', 'manage_accounts'), mk('adm_paguyuban', 'Kelola Paguyuban', 'account_tree'), mk('adm_info', 'Pengumuman', 'campaign'), mk('adm_kegiatan', 'Kelola Kegiatan', 'event'), mk('adm_aset', 'Kelola Aset', 'inventory_2'), mk('adm_sosial', 'Kelola Info Sosial', 'diversity_3'), mk('adm_faq', 'Kelola FAQ', 'help')] },
-      { title: 'Operasional', items: [mk('adm_ipl', 'Kelola IPL', 'account_balance_wallet', { badge: pendingCount.value || false }), mk('adm_keuangan', 'Laporan Keuangan', 'receipt_long'), mk('adm_keluhan', 'Kelola Keluhan', 'support_agent', { badge: openComplaints.value || false }), mk('adm_piket', 'Jadwal Piket', 'event_note')] },
+      { title: 'Operasional', items: [mk('adm_ipl', 'IPL', 'account_balance_wallet', { badge: pendingCount.value || false }), mk('adm_keuangan', 'Laporan Keuangan', 'receipt_long')] },
+      { title: 'Konten', items: [mk('adm_info', 'Pengumuman', 'campaign'), mk('adm_kegiatan', 'Kegiatan', 'event'), mk('adm_sosial', 'Info Sosial', 'diversity_3'), mk('adm_keluhan', 'Keluhan', 'support_agent', { badge: openComplaints.value || false })] },
+      { title: 'Data', items: [mk('adm_warga', 'Warga', 'manage_accounts'), mk('adm_paguyuban', 'Paguyuban', 'account_tree'), mk('adm_aset', 'Aset', 'inventory_2'), mk('adm_piket', 'Jadwal Piket', 'event_note'), mk('adm_faq', 'FAQ', 'help'), mk('adm_akun', 'Akun Warga', 'how_to_reg', { badge: akunPendingCount.value || false }), mk('adm_pengurus', 'Admin Pengurus', 'admin_panel_settings')] },
       { title: '', items: [mk('beranda', 'Lihat tampilan warga', 'visibility')] }
-    ]
+    ]).map(g => ({ ...g, items: g.items.filter(it => !String(it.key).startsWith('adm_') || hasPerm(it.key)) })).filter(g => g.items.length)
   : [{ title: '', items: portalItems.value }])
 
 const services = computed(() => MODS.slice(1).filter(m => !HIDDEN_MODS.includes(m[0])).map(([key, label, icon, sub, color, tint]) => ({ label, icon, sub, color, tint, locked: isPublic.value && SENSITIVE.includes(key), go: () => go(key) })))
@@ -428,7 +443,7 @@ async function logout() {
 }
 
 // login
-const loginSub = computed(() => state.redirect ? 'Halaman ini berisi data warga. Silakan masuk untuk melanjutkan.' : 'Masuk dengan akun yang diberikan oleh sekretariat paguyuban.')
+const loginSub = computed(() => state.loginMode === 'daftar' ? 'Daftar dengan nomor HP/WhatsApp. Akun aktif setelah disetujui pengurus.' : state.redirect ? 'Halaman ini berisi data warga. Silakan masuk untuk melanjutkan.' : state.loginTab === 'pengurus' ? 'Masuk dengan email pengurus.' : 'Masuk dengan nomor HP/WhatsApp yang terdaftar.')
 const loginTabs = computed(() => [['warga', 'Warga'], ['pengurus', 'Pengurus']].map(([k, l]) => ({
   label: l,
   bg: state.loginTab === k ? '#fff' : 'transparent',
@@ -442,6 +457,50 @@ const pwType = computed(() => state.showPw ? 'text' : 'password')
 const pwIcon = computed(() => state.showPw ? 'visibility_off' : 'visibility')
 function togglePw() { state.showPw = !state.showPw }
 const loginBtn = computed(() => state.loginTab === 'pengurus' ? 'Masuk sebagai Pengurus' : 'Masuk')
+// Nomor HP → email sintetis (tanpa SMS). 0812…/+62812…/62812… semuanya jadi 62812…
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '')
+  if (d.startsWith('0')) d = '62' + d.slice(1)
+  else if (d.startsWith('8')) d = '62' + d
+  return /^628\d{7,12}$/.test(d) ? d : ''
+}
+const phoneEmail = p => p + '@warga.terascountry.id'
+const loginPlaceholder = computed(() => state.loginTab === 'pengurus' ? 'nama@terascountry.id' : '0812xxxxxxxx')
+const loginLabel = computed(() => state.loginTab === 'pengurus' ? 'Email' : 'Nomor HP / WhatsApp')
+// isian berisi '@' dianggap email, selain itu nomor HP
+// akun yang dibuat ulang setelah dicabut memakai alamat alternatif; petanya ada di phoneIndex/{nomor}
+const phoneAlias = (p, gen) => p + '-' + gen + '@warga.terascountry.id'
+async function loginEmailFromInput() {
+  const v = state.loginId.trim()
+  if (v.includes('@')) return v
+  const p = normalizePhone(v)
+  if (!p) return ''
+  try {
+    const snap = await getDoc(doc(db, 'phoneIndex', p))
+    if (snap.exists() && snap.data().email) return snap.data().email
+  } catch (e) { /* pakai alamat bawaan */ }
+  return phoneEmail(p)
+}
+function setLoginMode(m) { state.loginMode = m; state.loginErr = ''; state.regDone = false }
+const setReg = k => e => { state.reg = { ...state.reg, [k]: e.target.value }; state.loginErr = '' }
+async function doRegister() {
+  const f = state.reg, phone = normalizePhone(f.phone)
+  if (!f.name.trim() || !f.koridor || !f.blok.trim() || !f.password) { state.loginErr = 'Lengkapi nama, koridor, nomor rumah, dan kata sandi.'; return }
+  if (!phone) { state.loginErr = 'Nomor HP tidak valid. Contoh: 0812xxxxxxxx'; return }
+  if (f.password.length < 8) { state.loginErr = 'Kata sandi minimal 8 karakter.'; return }
+  state.regBusy = true; state.loginErr = ''
+  try {
+    const st = await registerPending(phoneEmail(phone), f.password, { name: f.name.trim(), phone, unit: 'Koridor ' + f.koridor + ' No. ' + f.blok.trim(), jabatan: '' })
+    if (st === 'warga' || st === 'pengurus') { state.loginErr = 'Nomor ini sudah punya akun aktif. Silakan masuk.'; return }
+    if (st === 'ditolak') { state.loginErr = 'Pendaftaran sebelumnya ditolak. Hubungi sekretariat.'; return }
+    state.reg = { name: '', koridor: '', blok: '', phone: '', password: '' }
+    state.regDone = true
+  } catch (e) {
+    state.loginErr = e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/email-already-in-use' ? 'Nomor HP ini sudah terdaftar dengan kata sandi berbeda. Pakai sandi yang dulu, atau hubungi sekretariat.' : e.code === 'auth/weak-password' ? 'Kata sandi terlalu lemah.' : 'Pendaftaran gagal. Coba lagi.'
+  } finally {
+    state.regBusy = false
+  }
+}
 function fillDemo() {
   state.loginId = state.loginTab === 'pengurus' ? 'ketua@terascountry.id' : 'andi@terascountry.id'
   state.loginPw = 'demo1234'
@@ -458,12 +517,19 @@ async function loginDemoWarga() {
   await doLogin()
 }
 async function doLogin() {
-  if (!state.loginId.trim() || !state.loginPw.trim()) { state.loginErr = 'Isi email dan kata sandi.'; return }
+  if (!state.loginId.trim() || !state.loginPw.trim()) { state.loginErr = state.loginTab === 'pengurus' ? 'Isi email dan kata sandi.' : 'Isi nomor HP dan kata sandi.'; return }
+  const email = await loginEmailFromInput()
+  if (!email) { state.loginErr = 'Nomor HP tidak valid. Contoh: 0812xxxxxxxx'; return }
   state.loginErr = ''
   try {
-    const cred = await signInWithEmailAndPassword(auth, state.loginId.trim(), state.loginPw)
+    const cred = await signInWithEmailAndPassword(auth, email, state.loginPw)
     const data = await loadProfile(cred.user.uid)
-    const role = data ? data.role : 'warga'
+    const role = data ? data.role : ''
+    if (role !== 'warga' && role !== 'pengurus') {
+      await signOut(auth)
+      state.loginErr = role === 'pending' ? 'Akun Anda menunggu persetujuan pengurus. Silakan coba lagi nanti.' : role === 'ditolak' ? 'Akun ini ditolak atau sudah dinonaktifkan. Hubungi sekretariat.' : 'Akun belum terdaftar di portal. Hubungi sekretariat.'
+      return
+    }
     const dest = state.redirect && !(state.redirect.startsWith('adm_') && role !== 'pengurus') ? state.redirect : homeFor(role)
     state.role = role; state.redirect = null; state.loginPw = ''
     await router.push({ name: dest })
@@ -481,7 +547,7 @@ function stop(e) { e.stopPropagation() }
 const notifOpen = computed(() => state.notif && isLogged.value)
 function toggleNotif() { state.notif = !state.notif }
 const notifs = computed(() => isAdmin.value
-  ? [{ icon: 'account_balance_wallet', text: pendingCount.value + ' pembayaran IPL menunggu verifikasi.', time: 'Hari ini' }, { icon: 'support_agent', text: 'Keluhan baru #K-0415 (Keamanan).', time: '1 hari lalu' }]
+  ? [...(akunPendingCount.value ? [{ icon: 'how_to_reg', text: akunPendingCount.value + ' pendaftar akun warga menunggu persetujuan.', time: 'Perlu ditinjau', go: () => { state.notif = false; go('adm_akun') } }] : []), { icon: 'account_balance_wallet', text: pendingCount.value + ' pembayaran IPL menunggu verifikasi.', time: 'Hari ini' }, { icon: 'support_agent', text: 'Keluhan baru #K-0415 (Keamanan).', time: '1 hari lalu' }]
   : [{ icon: 'payments', text: 'Tagihan IPL Oktober 2026 telah terbit.', time: '4 hari lalu' }, { icon: 'event', text: 'Kerja bakti bulanan Minggu, 12 Oktober.', time: '5 hari lalu' }, { icon: 'campaign', text: 'Laporan K-0412 sedang diproses.', time: '1 minggu lalu' }])
 
 // ipl
@@ -929,7 +995,7 @@ const admIpl = computed(() => {
   const list = state.residents.filter(r => iplRate(r.status) > 0)
   const paid = list.filter(r => iplPaidOf(r.id, IPL_NOW_YEAR).includes(IPL_NOW_MONTH))
   const target = list.reduce((a, r) => a + iplRate(r.status), 0)
-  const collected = paid.reduce((a, r) => a + iplRate(r.status), 0)
+  const collected = paid.reduce((a, r) => a + iplCollectedOf(r, IPL_NOW_YEAR, IPL_NOW_MONTH), 0)
   const pct = target ? Math.round(collected / target * 100) : 0
   return { period: MONTHS[IPL_NOW_MONTH] + ' ' + IPL_NOW_YEAR, collectedFmt: rp(collected), targetFmt: rp(target), pct, pctCss: pct + '%', paidUnits: paid.length, totalUnits: list.length }
 })
@@ -995,13 +1061,13 @@ async function saveProfile() {
   if (!f.name.trim()) { flash('Nama wajib diisi'); return }
   const u = auth.currentUser
   if (!u) return
-  const data = { name: f.name.trim(), phone: f.phone.trim(), unit: f.unit.trim() }
+  const data = { name: f.name.trim(), phone: f.phone.trim(), unit: f.unit.trim(), email: u.email || '' }
   if (isAdmin.value) data.jabatan = f.jabatan.trim()
   state.profileSaving = true
   try {
     const ref = doc(db, 'users', u.uid)
     if (state.profile) await updateDoc(ref, data)
-    else await setDoc(ref, { ...data, role: 'warga' })
+    else await setDoc(ref, { ...data, role: 'pending' })
     state.profile = { ...(state.profile || { role: 'warga' }), ...data }
     flash('Profil diperbarui')
   } catch (e) {
@@ -1062,13 +1128,16 @@ const iplYears = [IPL_NOW_YEAR - 2, IPL_NOW_YEAR - 1, IPL_NOW_YEAR, IPL_NOW_YEAR
 const iplRate = st => IPL_RATE[st] || 0
 const iplKey = (year, id) => year + '_' + id
 const iplPaidOf = (id, year) => state.ipl[iplKey(year, id)] || []
+// nominal yang benar-benar dibayar pada bulan tsb (custom jika ada, jika tidak tarif standar)
+const iplAmountOf = (id, year, m, rate) => { const a = (state.iplAmt[iplKey(year, id)] || {})[m]; return Number.isFinite(a) ? a : rate }
+const iplCollectedOf = (r, year, m) => iplPaidOf(r.id, year).includes(m) ? iplAmountOf(r.id, year, m, iplRate(r.status)) : 0
 let unsubscribeIpl = null
 function iplStart() {
   if (unsubscribeIpl) return
   unsubscribeIpl = onSnapshot(collection(db, 'ipl'), snap => {
-    const m = {}
-    snap.docs.forEach(d => { const x = d.data(); m[iplKey(x.year, x.unitId)] = x.paid || [] })
-    state.ipl = m
+    const m = {}, a = {}
+    snap.docs.forEach(d => { const x = d.data(); const k = iplKey(x.year, x.unitId); m[k] = x.paid || []; a[k] = Object.fromEntries(Object.entries(x.amounts || {}).map(([i, v]) => [Number(i), Number(v)])) })
+    state.ipl = m; state.iplAmt = a
   }, () => flash('Tidak punya akses ke data IPL'))
 }
 function iplStop() { if (unsubscribeIpl) { unsubscribeIpl(); unsubscribeIpl = null } }
@@ -1088,7 +1157,7 @@ const isPaidNow = r => iplPaidOf(r.id, state.iplPY).includes(state.iplPM)
 const iplSummary = computed(() => {
   const list = iplBillable.value
   const target = list.reduce((a, r) => a + iplRate(r.status), 0)
-  const collected = list.filter(isPaidNow).reduce((a, r) => a + iplRate(r.status), 0)
+  const collected = list.reduce((a, r) => a + iplCollectedOf(r, state.iplPY, state.iplPM), 0)
   const paid = list.filter(isPaidNow).length
   return {
     targetFmt: rp(target), collectedFmt: rp(collected), outstandingFmt: rp(target - collected),
@@ -1190,7 +1259,7 @@ async function iplRunExport(format) {
   if (!units.length) { flash('Tidak ada data untuk diexport'); return }
   state.iplExp = { ...state.iplExp, busy: true }
   try {
-    const rep = buildReport({ periods, label, units, paidOf: iplPaidOf, scope: state.iplK ? 'Koridor ' + state.iplK : 'Semua koridor', months: MONTHS, now: new Date() })
+    const rep = buildReport({ periods, label, units, paidOf: iplPaidOf, amountOf: (id, y, m, rate) => iplAmountOf(id, y, m, rate), scope: state.iplK ? 'Koridor ' + state.iplK : 'Semua koridor', months: MONTHS, now: new Date() })
     if (format === 'excel') await exportExcel(rep)
     else if (!(format === 'pdf' ? exportPdf(rep) : exportInfographic(rep))) { flash('Pop-up diblokir. Izinkan pop-up untuk situs ini'); return }
     iplExportClose()
@@ -1203,7 +1272,7 @@ async function iplRunExport(format) {
 }
 
 // bottom sheet: pilih tahun → pilih bulan → tandai lunas / batalkan
-function iplOpen(r) { state.iplSheet = r; state.iplYear = state.iplPY; state.iplSel = iplPaidOf(r.id, state.iplPY).includes(state.iplPM) ? [] : [state.iplPM] }
+function iplOpen(r) { state.iplCustom = false; state.iplCustomVal = ''; state.iplSheet = r; state.iplYear = state.iplPY; state.iplSel = iplPaidOf(r.id, state.iplPY).includes(state.iplPM) ? [] : [state.iplPM] }
 function iplClose() { state.iplSheet = null }
 const iplSheet = computed(() => {
   const r = state.iplSheet
@@ -1212,6 +1281,8 @@ const iplSheet = computed(() => {
   const sel = state.iplSel
   const selPaid = sel.filter(m => paid.includes(m)), selUnpaid = sel.filter(m => !paid.includes(m))
   const rate = iplRate(r.status)
+  const customNum = Number(state.iplCustomVal)
+  const payPer = state.iplCustom ? customNum : rate
   return {
     title: r.nama === '—' ? 'Koridor ' + r.koridor + ' No. ' + r.blok : r.nama,
     sub: 'Koridor ' + r.koridor + ' No. ' + r.blok + ' · ' + (ST[r.status] || ST.Kosong)[0] + ' · ' + rp(rate) + '/bulan',
@@ -1223,26 +1294,225 @@ const iplSheet = computed(() => {
         pick: () => { state.iplSel = on ? sel.filter(x => x !== i) : [...sel, i] }
       }
     }),
-    canPay: selUnpaid.length > 0, canUndo: selPaid.length > 0,
-    payLabel: 'Tandai Lunas (' + selUnpaid.length + ' bulan · ' + rp(selUnpaid.length * rate) + ')',
+    canPay: selUnpaid.length > 0 && !(state.iplCustom && !(customNum > 0)), canUndo: selPaid.length > 0,
+    payLabel: 'Tandai Lunas (' + selUnpaid.length + ' bulan · ' + rp(selUnpaid.length * payPer) + ')',
+    custom: state.iplCustom, customVal: state.iplCustomVal, rate, rateFmt: rp(rate), showCustom: selUnpaid.length > 0,
+    toggleCustom: () => { state.iplCustom = !state.iplCustom; if (state.iplCustom && !state.iplCustomVal) state.iplCustomVal = String(rate) },
+    setCustomVal: ev => { state.iplCustomVal = ev.target.value.replace(/\D/g, '') },
+    customErr: state.iplCustom && !(customNum > 0) ? 'Isi nominal lebih dari 0' : '',
     undoLabel: 'Batalkan Lunas (' + selPaid.length + ')',
     hint: sel.length ? '' : 'Ketuk bulan untuk dipilih. Hijau = sudah lunas.',
-    pay: () => iplSave(r, selUnpaid, true), undo: () => iplSave(r, selPaid, false)
+    pay: () => iplSave(r, selUnpaid, true, state.iplCustom ? customNum : null), undo: () => iplSave(r, selPaid, false)
   }
 })
-async function iplSave(r, months, pay) {
+async function iplSave(r, months, pay, custom = null) {
   if (!months.length) return
   try {
     await setDoc(doc(db, 'ipl', iplKey(state.iplYear, r.id)), {
       unitId: r.id, year: state.iplYear, updatedAt: Date.now(),
-      paid: pay ? arrayUnion(...months) : arrayRemove(...months)
+      paid: pay ? arrayUnion(...months) : arrayRemove(...months),
+      amounts: Object.fromEntries(months.map(m => [m, pay ? (custom ?? deleteField()) : deleteField()]))
     }, { merge: true })
-    state.iplSel = []
+    state.iplSel = []; state.iplCustom = false; state.iplCustomVal = ''
     flash((pay ? 'Lunas: ' : 'Dibatalkan: ') + months.length + ' bulan ' + state.iplYear + ' · ' + r.blok)
   } catch (e) {
     flash('Gagal menyimpan pembayaran IPL')
   }
 }
+
+// ───────────────────────── Akun Warga (login dengan nomor HP) ─────────────────────────
+// 1 unit = 1 akun. Akun dibuat pengurus (sandi awal dibagikan) atau didaftarkan sendiri oleh warga → status 'pending' → disetujui pengurus.
+let unsubscribeAkun = null
+function akunStart() {
+  if (unsubscribeAkun) return
+  unsubscribeAkun = onSnapshot(query(collection(db, 'users'), where('role', 'in', ['pending', 'ditolak'])), snap => {
+    state.akunUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+  }, () => flash('Tidak punya akses ke data pendaftar'))
+}
+function akunStop() { if (unsubscribeAkun) { unsubscribeAkun(); unsubscribeAkun = null } }
+// pantau pendaftar selama pengurus ber-hak 'adm_akun' sedang login (untuk notifikasi, banner dashboard, dan lencana menu)
+watch(() => isAdmin.value && hasPerm('adm_akun'), on => { if (on) akunStart(); else { akunStop(); state.akunUsers = [] } }, { immediate: true })
+const goAdmAkun = () => go('adm_akun')
+const akunPendingCount = computed(() => isAdmin.value && hasPerm('adm_akun') ? state.akunUsers.filter(u => u.role === 'pending').length : 0)
+const resLabel = r => 'Koridor ' + r.koridor + ' No. ' + r.blok
+const showPhone = p => p && String(p).startsWith('62') ? '0' + String(p).slice(2) : (p || '')
+const sortRes = (a, b) => (Number(a.koridor) - Number(b.koridor)) || String(a.blok).localeCompare(String(b.blok), 'id', { numeric: true })
+// sandi awal acak 10 karakter (tanpa huruf/angka yang mirip: 0/O, 1/l/I) agar mudah dibacakan lewat WhatsApp
+const randomPin = () => {
+  const alpha = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+  return Array.from(crypto.getRandomValues(new Uint32Array(10)), x => alpha[x % alpha.length]).join('')
+}
+async function akunApprove(u, rid) {
+  const r = state.residents.find(x => x.id === rid)
+  if (!r) { flash('Pilih unit warga dulu'); return }
+  if (r.accountUid && r.accountUid !== u.uid) { flash('Unit ini sudah punya akun'); return }
+  try {
+    await updateDoc(doc(db, 'users', u.uid), { role: 'warga', unitId: r.id, unit: resLabel(r) })
+    await updateDoc(doc(db, 'residents', r.id), { accountUid: u.uid, accountPhone: showPhone(u.phone), phone: r.phone || showPhone(u.phone) })
+    flash('Akun ' + (u.name || '') + ' disetujui')
+  } catch (e) { flash('Gagal menyetujui akun') }
+}
+async function akunReject(u) {
+  if (!window.confirm('Tolak pendaftaran ' + (u.name || 'ini') + '?')) return
+  try { await updateDoc(doc(db, 'users', u.uid), { role: 'ditolak' }); flash('Pendaftaran ditolak') }
+  catch (e) { flash('Gagal menolak pendaftaran') }
+}
+async function akunRevoke(r) {
+  if (!window.confirm('Cabut akun ' + resLabel(r) + '? Warga tidak bisa masuk lagi dan unit ini bisa dibuatkan akun baru.')) return
+  try {
+    await updateDoc(doc(db, 'users', r.accountUid), { role: 'ditolak' })
+    await updateDoc(doc(db, 'residents', r.id), { accountUid: deleteField(), accountPhone: deleteField() })
+    flash('Akun ' + resLabel(r) + ' dicabut')
+  } catch (e) { flash('Gagal mencabut akun') }
+}
+async function akunRename(r) {
+  const cur = r.nama && r.nama !== '—' ? r.nama : ''
+  const name = window.prompt('Nama pada akun ' + resLabel(r) + ':', cur)
+  if (name === null || !name.trim()) return
+  try { await updateDoc(doc(db, 'users', r.accountUid), { name: name.trim() }); flash('Nama akun diperbarui') }
+  catch (e) { flash('Gagal memperbarui nama akun') }
+}
+function akunOpenForm(r) { state.akunForm = { rid: r.id, phone: showPhone(r.phone), password: randomPin() }; state.akunErr = ''; state.akunCreds = null }
+// jelaskan siapa pemilik nomor yang bentrok
+const akunDupConflict = phone => state.residents.some(x => x.accountUid && normalizePhone(x.accountPhone || x.phone) === phone) || state.akunUsers.some(u => u.role === 'pending' && u.phone === phone)
+function akunDupMessage(phone) {
+  const other = state.residents.find(x => x.accountUid && normalizePhone(x.accountPhone || x.phone) === phone)
+  if (other) return 'Nomor ' + showPhone(phone) + ' sudah dipakai akun ' + resLabel(other) + '. Satu nomor hanya untuk satu akun; pakai nomor lain atau cabut akun itu dulu.'
+  if (state.akunUsers.some(u => u.role === 'pending' && u.phone === phone)) return 'Nomor ' + showPhone(phone) + ' sudah mendaftar sendiri dan menunggu persetujuan. Setujui di bagian "Menunggu Persetujuan" di atas.'
+  return 'Nomor ' + showPhone(phone) + ' masih tercatat di Firebase Authentication (akun lama yang dicabut atau pendaftaran yang gagal). Coba lagi, atau pakai nomor lain.'
+}
+async function akunCreate() {
+  const f = state.akunForm, r = state.residents.find(x => x.id === f.rid), phone = normalizePhone(f.phone)
+  if (!r) return
+  if (r.accountUid) { state.akunErr = 'Unit ini sudah punya akun.'; return }
+  if (!phone) { state.akunErr = 'Nomor HP tidak valid. Contoh: 0812xxxxxxxx'; return }
+  if (f.password.length < 8) { state.akunErr = 'Kata sandi minimal 8 karakter.'; return }
+  state.akunBusy = true; state.akunErr = ''
+  try {
+    const profile = { name: r.nama && r.nama !== '—' ? r.nama : resLabel(r), phone, unit: resLabel(r) }
+    let uid
+    try { uid = await createAccountSeparately(phoneEmail(phone), f.password, profile) }
+    catch (e) {
+      if (e.code !== 'auth/email-already-in-use') throw e
+      // bentrok dengan akun aktif/pendaftar → tolak; kalau hanya sisa akun lama (dicabut/gagal) → pakai alamat alternatif
+      if (akunDupConflict(phone)) throw e
+      for (let g = 2; g <= 6 && !uid; g++) {
+        try { uid = await createAccountSeparately(phoneAlias(phone, g), f.password, profile); await setDoc(doc(db, 'phoneIndex', phone), { email: phoneAlias(phone, g) }) }
+        catch (e2) { if (e2.code !== 'auth/email-already-in-use') throw e2 }
+      }
+      if (!uid) throw e
+    }
+    await updateDoc(doc(db, 'users', uid), { role: 'warga', unitId: r.id })
+    await updateDoc(doc(db, 'residents', r.id), { accountUid: uid, accountPhone: showPhone(phone), phone: r.phone || showPhone(phone) })
+    state.akunCreds = { rid: r.id, unit: resLabel(r), phone: showPhone(phone), wa: phone, password: f.password }
+    state.akunForm = { rid: null, phone: '', password: '' }
+  } catch (e) {
+    state.akunErr = e.code === 'auth/email-already-in-use' ? akunDupMessage(phone) : 'Gagal membuat akun. Coba lagi.'
+  } finally { state.akunBusy = false }
+}
+// info login untuk dibagikan: nomor HP (ID login) saja. Kata sandi tidak tersimpan dan tidak bisa dilihat.
+function akunShare(r) {
+  const raw = r.accountPhone || r.phone || '', p = normalizePhone(raw)
+  if (!r.accountUid || !p) return { phone: raw, share: false }
+  const text = 'Akun portal Teras Country untuk ' + resLabel(r) + '\nNomor HP (untuk masuk): ' + showPhone(p) + '\nKata sandi: sandi awal yang diberikan sekretariat\nPortal: ' + window.location.origin
+  return { phone: showPhone(p), share: true, text, wa: 'https://wa.me/' + p + '?text=' + encodeURIComponent(text), phoneUnsure: !r.accountPhone }
+}
+const akunAdmin = computed(() => {
+  const pend = state.akunUsers.filter(u => u.role === 'pending')
+  const free = state.residents.filter(r => !r.accountUid).sort(sortRes)
+  const pending = pend.map(u => {
+    const guess = state.residents.find(r => u.unit && u.unit.toLowerCase() === resLabel(r).toLowerCase())
+    const sel = state.akunSel[u.uid] ?? (guess && !guess.accountUid ? guess.id : '')
+    return {
+      uid: u.uid, name: u.name || 'Tanpa nama', phone: showPhone(u.phone), unit: u.unit || '—', sel,
+      options: free.map(r => ({ id: r.id, label: resLabel(r) + (r.nama && r.nama !== '—' ? ' · ' + r.nama : '') })),
+      pick: e => { state.akunSel = { ...state.akunSel, [u.uid]: e.target.value } },
+      approve: () => akunApprove(u, sel), reject: () => akunReject(u)
+    }
+  })
+  const q = state.akunQ.trim().toLowerCase()
+  const f = state.akunForm
+  const matched = state.residents.filter(r => (!state.akunK || Number(r.koridor) === state.akunK) && (state.akunS === 'semua' || (state.akunS === 'ada') === !!r.accountUid) && (!q || (resLabel(r) + ' ' + r.nama).toLowerCase().includes(q))).sort(sortRes)
+  const limit = 30 * state.akunMore
+  const rows = matched.slice(0, limit).map(r => ({
+    id: r.id, label: resLabel(r), nama: r.nama && r.nama !== '—' ? r.nama : 'Belum diketahui', linked: !!r.accountUid, open: () => akunOpenForm(r), editing: f.rid === r.id, showCreds: !!state.akunCreds && state.akunCreds.rid === r.id,
+    ...akunShare(r), revoke: () => akunRevoke(r), rename: () => akunRename(r)
+  }))
+  const linkedCount = state.residents.filter(r => r.accountUid).length
+  const reset = () => { state.akunMore = 1 }
+  const c = state.akunCreds
+  return {
+    pending, rows, q: state.akunQ, setQ: e => { state.akunQ = e.target.value; reset() },
+    total: matched.length, hasMore: matched.length > limit, more: () => { state.akunMore++ },
+    summary: linkedCount + ' dari ' + state.residents.length + ' unit sudah punya akun',
+    koridors: [0, 1, 2, 3, 4, 5].map(k => ({ label: k ? 'Koridor ' + k : 'Semua', ...chip(state.akunK === k), pick: () => { state.akunK = k; reset() } })),
+    statuses: [['semua', 'Semua status'], ['ada', 'Sudah terdaftar'], ['belum', 'Belum punya akun']].map(([k, label]) => ({ label, ...chip(state.akunS === k), pick: () => { state.akunS = k; reset() } })),
+    form: { ...f, busy: state.akunBusy, err: state.akunErr, setPhone: e => { state.akunForm = { ...state.akunForm, phone: e.target.value }; state.akunErr = '' }, setPw: e => { state.akunForm = { ...state.akunForm, password: e.target.value }; state.akunErr = '' }, newPin: () => { state.akunForm = { ...state.akunForm, password: randomPin() } }, submit: akunCreate, cancel: () => { state.akunForm = { rid: null, phone: '', password: '' }; state.akunErr = '' } },
+    creds: c && { ...c, text: 'Akun portal Teras Country untuk ' + c.unit + '\nNomor HP: ' + c.phone + '\nKata sandi: ' + c.password + '\nSilakan masuk di portal warga.', close: () => { state.akunCreds = null } },
+    waLink: c ? 'https://wa.me/' + c.wa + '?text=' + encodeURIComponent('Akun portal Teras Country untuk ' + c.unit + '\nNomor HP: ' + c.phone + '\nKata sandi: ' + c.password + '\nSilakan masuk di portal warga.') : ''
+  }
+})
+
+// ───────────────────────── Admin Pengurus (hak akses) ─────────────────────────
+// Koleksi `users`: role 'pengurus' + perms [kunci menu]. Hanya pengurus ber-hak 'adm_pengurus' yang boleh mengubah.
+let unsubscribeUsers = null
+function usersStart() {
+  if (unsubscribeUsers) return
+  unsubscribeUsers = onSnapshot(collection(db, 'users'), snap => {
+    state.pgUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+  }, () => flash('Tidak punya akses ke data pengguna'))
+}
+function usersStop() { if (unsubscribeUsers) { unsubscribeUsers(); unsubscribeUsers = null } }
+const userName = u => u.name || u.email || 'Tanpa nama'
+const managerCount = () => state.pgUsers.filter(u => u.role === 'pengurus' && permsOf(u).includes('adm_pengurus')).length
+async function pgWrite(uid, data, okMsg) {
+  try { await updateDoc(doc(db, 'users', uid), data); if (okMsg) flash(okMsg) }
+  catch (e) { flash('Gagal menyimpan perubahan hak akses') }
+}
+const pengurusAdmin = computed(() => {
+  const me = auth.currentUser ? auth.currentUser.uid : ''
+  const rows = state.pgUsers.filter(u => u.role === 'pengurus').sort((a, b) => userName(a).localeCompare(userName(b), 'id'))
+  const mgrs = managerCount()
+  const list = rows.map(u => {
+    const perms = permsOf(u), self = u.uid === me
+    const groups = ADM_PERM_GROUPS.map(([title, items]) => ({
+      title,
+      items: items.map(([key, label]) => {
+        const on = perms.includes(key)
+        // jangan sampai tidak ada lagi pengurus yang bisa mengatur hak akses
+        const locked = key === 'adm_pengurus' && on && (self || mgrs <= 1)
+        return {
+          key, label, on, locked,
+          toggle: () => {
+            if (locked) { flash(self ? 'Anda tidak bisa mencabut hak akses Admin Pengurus milik sendiri' : 'Minimal satu pengurus harus bisa mengatur Admin Pengurus'); return }
+            pgWrite(u.uid, { perms: on ? perms.filter(k => k !== key) : [...perms, key] })
+          }
+        }
+      })
+    }))
+    return {
+      uid: u.uid, name: userName(u), sub: [u.jabatan, u.unit, u.email].filter(Boolean).join(' · ') || 'Pengurus', self,
+      ini: initials(userName(u)), count: perms.length + ' dari ' + ADM_ALL_PERMS.length + ' menu', groups,
+      legacy: !Array.isArray(u.perms),
+      allOn: () => pgWrite(u.uid, { perms: ADM_ALL_PERMS }, 'Akses penuh diberikan'),
+      allOff: () => {
+        if (self || (perms.includes('adm_pengurus') && mgrs <= 1)) { flash('Tidak bisa mengosongkan akses: Admin Pengurus harus tetap ada'); return }
+        pgWrite(u.uid, { perms: [] }, 'Semua akses dicabut')
+      },
+      remove: () => {
+        if (self) { flash('Anda tidak bisa mencabut status pengurus sendiri'); return }
+        if (perms.includes('adm_pengurus') && mgrs <= 1) { flash('Minimal satu pengurus harus bisa mengatur Admin Pengurus'); return }
+        if (window.confirm('Cabut status pengurus ' + userName(u) + '? Akun kembali menjadi warga.')) pgWrite(u.uid, { role: 'warga', perms: deleteField() }, 'Status pengurus dicabut')
+      }
+    }
+  })
+  const q = state.pgUserQ.trim().toLowerCase()
+  const candidates = q.length < 2 ? [] : state.pgUsers.filter(u => u.role !== 'pengurus' && (userName(u) + ' ' + (u.unit || '') + ' ' + (u.email || '')).toLowerCase().includes(q)).slice(0, 8).map(u => ({
+    uid: u.uid, name: userName(u), sub: [u.unit, u.email].filter(Boolean).join(' · ') || 'Warga',
+    add: async () => { await pgWrite(u.uid, { role: 'pengurus', perms: [] }, userName(u) + ' dijadikan pengurus (belum punya akses menu)'); state.pgUserQ = '' }
+  }))
+  return { list, candidates, q, setQ: e => { state.pgUserQ = e.target.value } }
+})
 
 // ───────────────────────── Kelola Laporan Keuangan ─────────────────────────
 // Koleksi `finance`, 1 dokumen per bulan (id `${tahun}_${bulan 01-12}`):
@@ -1291,7 +1561,7 @@ function finGo(y, m) { if (!finGuard()) return; state.finY = y; state.finM = m; 
 const finCollected = (y, m) => {
   const list = state.residents.filter(r => iplRate(r.status) > 0)
   const paid = list.filter(r => iplPaidOf(r.id, y).includes(m))
-  return { collected: paid.reduce((a, r) => a + iplRate(r.status), 0), paidUnits: paid.length, totalUnits: list.length }
+  return { collected: paid.reduce((a, r) => a + iplCollectedOf(r, y, m), 0), paidUnits: paid.length, totalUnits: list.length }
 }
 const finSum = items => items.reduce((a, i) => a + (Number(i.amount) || 0), 0)
 function finTouch(patch) { state.finForm = { ...state.finForm, ...patch, dirty: true } }
@@ -1414,6 +1684,8 @@ export function usePortal() {
     finStart, finStop, finLoadForm, finAdmin, finPubView, setFinAmount, setFinName, addFinItem, delFinItem, toggleFinDetail, addFinDetail, delFinDetail, setFinDetailName, setFinDetailAmount, setFinIncAmount, setFinIncName, addFinInc, delFinInc, setFinNote, finCopyPrev, finSave, iplStart, iplStop, iplExportOpen, iplExportShow, iplExportClose, iplExportView, iplPeriodLabel, iplMonthOpts, iplYears, iplIsNow, setIplPM, setIplPY, iplToNow, setIplQ, iplStatusFilters, iplKoridorFilters, iplSummary, iplList, iplPager, iplSheet, iplClose,
     // lifecycle
     initApp, teardownApp,
+    // hak akses pengurus
+    hasPerm, pengurusAdmin, usersStart, usersStop, akunAdmin, akunStart, akunStop, akunPendingCount, goAdmAkun,
     // layout / role
     content: { store: content.store, adminView: content.adminView, openForm: content.openForm, closeForm: content.closeForm, setField: content.setField, save: content.save, remove: content.remove, seed: content.seed, faqGroups: content.faqGroups },
     isDesktop, isCompact, wide, narrow, isPublic, isAdmin, isLogged, user, roleLabel,
@@ -1421,7 +1693,7 @@ export function usePortal() {
     showPublicHome, showWargaHome, showWargaData, isAdminWarga, showLogin, showApp,
     openLogin, backHome, logout, go, goKegiatan, goIpl,
     // login
-    loginSub, loginTabs, setLoginId, setLoginPw, pwType, pwIcon, togglePw, loginBtn, fillDemo,
+    loginPlaceholder, loginLabel, setLoginMode, setReg, doRegister, loginSub, loginTabs, setLoginId, setLoginPw, pwType, pwIcon, togglePw, loginBtn, fillDemo,
     loginDemoPengurus, loginDemoWarga, doLogin,
     // drawer / notif / toast
     drawerOpen, openDrawer, closeDrawer, stop, notifOpen, toggleNotif, notifs, toast, contacts: CONTACTS,

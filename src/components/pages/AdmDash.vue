@@ -3,7 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { usePortal } from '../../composables/usePortal'
 
 const {
-  admIpl, admStats, pendingUnits, noPending, admComplaintsTop,
+  akunPendingCount, goAdmAkun, admIpl, admStats, pendingUnits, noPending, admComplaintsTop,
   goAdmIpl, goAdmKeluhan, goAdmInfo, addWarga, exportReport, iplStart, iplStop
 } = usePortal()
 onMounted(iplStart)
@@ -11,6 +11,15 @@ onUnmounted(iplStop)
 </script>
 
 <template>
+  <div v-if="akunPendingCount" class="alert-banner" role="status">
+    <span class="icon alert-icon">how_to_reg</span>
+    <div class="alert-text">
+      <b>{{ akunPendingCount }} pendaftar akun warga menunggu persetujuan</b>
+      <span>Tinjau dan setujui agar warga bisa masuk ke portal.</span>
+    </div>
+    <button class="alert-btn" @click="goAdmAkun">Tinjau</button>
+  </div>
+
   <section class="top-grid">
     <div class="hero-card">
       <div class="hero-head">
@@ -74,6 +83,13 @@ onUnmounted(iplStop)
 </template>
 
 <style scoped>
+.alert-banner { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #F3D9A4; border-radius: 16px; background: #FFF3DC; color: #6B4A00; }
+.alert-icon { font-size: 24px; color: #8A5A00; flex-shrink: 0; }
+.alert-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.alert-text b { font-size: 14px; }
+.alert-text span { font-size: 12px; }
+.alert-btn { padding: 9px 14px; border: 0; border-radius: 10px; background: #8A5A00; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+@media (max-width: 560px) { .alert-banner { flex-wrap: wrap; } .alert-btn { width: 100%; } }
 .top-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));

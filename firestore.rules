@@ -17,26 +17,45 @@ service cloud.firestore {
       return myRole() == 'pengurus';
     }
 
+    // hak akses menu pengurus: users/{uid}.perms (daftar kunci). Tanpa field `perms` = akses penuh (pengurus lama).
+    function myData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function canDo(key) {
+      return isSignedIn() && myData().role == 'pengurus' && (!('perms' in myData()) || key in myData().perms);
+    }
+
     function isWargaOrPengurus() {
       return myRole() == 'warga' || myRole() == 'pengurus';
     }
 
     // profil user: role, nama, unit, dll — 1 dokumen per akun (id = uid)
     match /users/{uid} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'warga';
-      // user biasa boleh ubah profilnya sendiri, tapi tidak boleh mengubah role
+      // hanya profil sendiri, atau pengurus ber-hak 'adm_pengurus' (daftar pengurus)
+      // dokumen sendiri; pengurus ber-hak 'adm_pengurus' semua; 'adm_akun' hanya pendaftar yang belum disetujui
+      allow read: if isSignedIn() && (request.auth.uid == uid || canDo('adm_pengurus')
+        || (canDo('adm_akun') && resource.data.role in ['pending', 'ditolak']));
+      // akun baru selalu 'pending' sampai disetujui pengurus
+      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'pending'
+        && !('perms' in request.resource.data);
+      // role & perms hanya boleh diubah pengurus ber-hak 'adm_pengurus'; user biasa hanya field profil
       allow update: if isSignedIn() && (
-        isPengurus() ||
-        (request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+        canDo('adm_pengurus') ||
+        // persetujuan akun warga: hanya pending/ditolak/warga, tidak bisa menjadi pengurus
+        (canDo('adm_akun') && resource.data.role in ['pending', 'ditolak', 'warga'] && request.resource.data.role in ['pending', 'ditolak', 'warga']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'unitId', 'unit', 'name', 'phone'])) ||
+        (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'unit', 'email', 'jabatan']))
       );
-      allow delete: if isPengurus();
+      allow delete: if canDo('adm_pengurus');
     }
 
     // data warga per unit (dikelola pengurus)
     match /residents/{id} {
       allow read: if isWargaOrPengurus();
-      allow write: if isPengurus();
+      allow write: if canDo('adm_warga');
+      // tautan akun login ke unit (1 unit = 1 akun)
+      allow update: if canDo('adm_akun') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountUid', 'phone', 'accountPhone']);
     }
 
     // IPL: status pembayaran per unit
@@ -47,26 +66,26 @@ service cloud.firestore {
 
     // pembayaran IPL per unit per tahun (dikelola pengurus)
     match /ipl/{id} {
-      allow read, write: if isPengurus();
+      allow read, write: if canDo('adm_ipl');
     }
 
     // laporan keuangan bulanan: warga hanya melihat yang sudah dipublikasikan, pengurus mengelola semua
     match /finance/{id} {
       allow read: if isPengurus() || (isWargaOrPengurus() && resource.data.published == true);
-      allow write: if isPengurus();
+      allow write: if canDo('adm_keuangan');
     }
 
     // keluhan warga
     match /complaints/{id} {
       allow read: if isWargaOrPengurus();
       allow create: if isWargaOrPengurus() && request.resource.data.reporterUid == request.auth.uid;
-      allow update, delete: if isPengurus();
+      allow update, delete: if canDo('adm_keluhan');
     }
 
     // pengumuman: publik bisa baca yg aud = 'publik', warga/pengurus baca semua
     match /announcements/{id} {
       allow read: if resource.data.aud == 'publik' || isWargaOrPengurus();
-      allow write: if isPengurus();
+      allow write: if canDo('adm_info');
     }
 
     // CCTV: daftar kamera (nama + URL embed) — hanya warga/pengurus yang login, pengurus mengelola
@@ -83,7 +102,18 @@ service cloud.firestore {
     // data referensi: kegiatan, piket, aset, sosial, paguyuban, faq — baca publik, tulis pengurus saja
     match /{collection}/{id} {
       allow read: if collection in ['events', 'piket', 'assets', 'social', 'paguyuban', 'faq'];
-      allow write: if isPengurus();
+      allow write: if (collection == 'events' && canDo('adm_kegiatan'))
+        || (collection == 'piket' && canDo('adm_piket'))
+        || (collection == 'assets' && canDo('adm_aset'))
+        || (collection == 'social' && canDo('adm_sosial'))
+        || (collection == 'paguyuban' && canDo('adm_paguyuban'))
+        || (collection == 'faq' && canDo('adm_faq'));
+    }
+
+    // alias login per nomor HP (akun dibuat ulang setelah dicabut): hanya bisa dibaca per dokumen, tanpa daftar
+    match /phoneIndex/{phone} {
+      allow get: if true;
+      allow write: if canDo('adm_akun');
     }
 
     // default deny
