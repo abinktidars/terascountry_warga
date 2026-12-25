@@ -1,6 +1,6 @@
 import { reactive, computed, watch } from 'vue'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, deleteField, query, where } from 'firebase/firestore'
+import { writeBatch, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, deleteField, query, where } from 'firebase/firestore'
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage'
 import { auth, db, storage, createAccountSeparately, registerPending } from '../firebase'
 import { router, routes } from '../router'
@@ -122,8 +122,8 @@ const PG_DEFAULTS = [
 const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
-  drawer: false, notif: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplLoaded: false, myIplError: false,
-  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
+  drawer: false, notif: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplFree: [], myIplLoaded: false, myIplError: false,
+  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, iplLoaded: false, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
   complaints: [
@@ -564,8 +564,8 @@ const monthKey = (y, m) => y * 12 + m
 const keyLabel = k => MONTHS[k % 12] + ' ' + Math.floor(k / 12)
 const NOW_KEY = monthKey(CUR_YEAR, CUR_MONTH)
 const IPL_FIRST_YEAR = 2026
-// tahun yang ditampilkan: 2026 s.d. tahun depan
-const IPL_YEARS = Array.from({ length: Math.max(CUR_YEAR + 1, 2027) - IPL_FIRST_YEAR + 1 }, (_, i) => IPL_FIRST_YEAR + i)
+// tahun yang ditampilkan: 2026 s.d. minimal 2029
+const IPL_YEARS = Array.from({ length: Math.max(CUR_YEAR + 1, 2029) - IPL_FIRST_YEAR + 1 }, (_, i) => IPL_FIRST_YEAR + i)
 // data dari koleksi `ipl` (diisi pengurus) untuk unit yang tertaut ke akun (users/{uid}.unitId)
 const myUnitId = computed(() => state.profile?.unitId || '')
 const myUnit = computed(() => state.residents.find(r => r.id === myUnitId.value))
@@ -577,10 +577,11 @@ const iplNotice = computed(() => iplReady.value ? ''
 let unsubscribeMyIpl = null
 watch(myUnitId, id => {
   if (unsubscribeMyIpl) { unsubscribeMyIpl(); unsubscribeMyIpl = null }
-  state.myIpl = {}; state.myIplLoaded = false; state.myIplError = false; state.pendingPay = []; state.payMonths = null; state.pay = false
+  state.myIpl = {}; state.myIplFree = []; state.myIplLoaded = false; state.myIplError = false; state.pendingPay = []; state.payMonths = null; state.pay = false
   if (!id) return
   unsubscribeMyIpl = onSnapshot(query(collection(db, 'ipl'), where('unitId', '==', id)), snap => {
     state.myIpl = Object.fromEntries(snap.docs.map(d => [d.data().year, d.data().paid || []]))
+    state.myIplFree = snap.docs.flatMap(d => Object.entries(d.data().amounts || {}).filter(([, v]) => Number(v) === 0).map(([m]) => d.data().year * 12 + Number(m)))
     state.myIplLoaded = true
   }, () => { state.myIplLoaded = false; state.myIplError = true })
 }, { immediate: true })
@@ -602,7 +603,7 @@ const iplPaidCount = computed(() => yearKeys(state.iplViewYear).filter(isPaidKey
 const iplRows = computed(() => !iplReady.value ? [] : yearKeys(state.iplViewYear).map((k, i) => {
   const short = MONTHS[i].slice(0, 3)
   const late = k < NOW_KEY || (k === NOW_KEY && TODAY.getDate() > 10)
-  const st = isPaidKey(k) ? ['paid', 'Lunas', 'check_circle', 'Sudah dibayar']
+  const st = isPaidKey(k) ? ['paid', 'Lunas', 'check_circle', state.myIplFree.includes(k) ? 'Bebas iuran' : 'Sudah dibayar']
     : state.pendingPay.includes(k) ? ['wait', 'Dicek', 'hourglass_top', 'Menunggu dicek koordinator']
       : late ? ['late', 'Belum Bayar', 'error', 'Lewat tanggal 10 ' + short]
         : k === NOW_KEY ? ['late', 'Belum Bayar', 'error', 'Bayar sebelum 10 ' + short]
@@ -1193,7 +1194,8 @@ const showApp = computed(() => state.screen !== 'login')
 const IPL_RATE = { Pemilik: 75000, Kontrak: 75000, Barang: 45000, Kosong: 0 }
 const NOW = new Date()
 const IPL_NOW_YEAR = NOW.getFullYear(), IPL_NOW_MONTH = NOW.getMonth()
-const iplYears = [IPL_NOW_YEAR - 2, IPL_NOW_YEAR - 1, IPL_NOW_YEAR, IPL_NOW_YEAR + 1]
+// dari 2024 s.d. minimal 2029; awalnya tetap agar data lama tidak hilang dari hitungan kas
+const iplYears = Array.from({ length: Math.max(IPL_NOW_YEAR + 1, 2029) - 2024 + 1 }, (_, i) => 2024 + i)
 const iplRate = st => IPL_RATE[st] || 0
 const iplKey = (year, id) => year + '_' + id
 const iplPaidOf = (id, year) => state.ipl[iplKey(year, id)] || []
@@ -1208,7 +1210,7 @@ function iplStart() {
   unsubscribeIpl = onSnapshot(collection(db, 'ipl'), snap => {
     const m = {}, a = {}, pa = {}
     snap.docs.forEach(d => { const x = d.data(); const k = iplKey(x.year, x.unitId); m[k] = x.paid || []; a[k] = Object.fromEntries(Object.entries(x.amounts || {}).map(([i, v]) => [Number(i), Number(v)])); pa[k] = Object.fromEntries(Object.entries(x.paidAt || {}).map(([i, v]) => [Number(i), { y: Number(v.y), m: Number(v.m) }])) })
-    state.ipl = m; state.iplAmt = a; state.iplPaidAt = pa
+    state.ipl = m; state.iplAmt = a; state.iplPaidAt = pa; state.iplLoaded = true
   }, () => flash('Tidak punya akses ke data IPL'))
 }
 function iplStop() { if (unsubscribeIpl) { unsubscribeIpl(); unsubscribeIpl = null } }
@@ -1375,12 +1377,12 @@ const iplSheet = computed(() => {
         pick: () => { state.iplSel = on ? sel.filter(x => x !== i) : [...sel, i] }
       }
     }),
-    canPay: selUnpaid.length > 0 && !(state.iplCustom && !(customNum > 0)), canUndo: selPaid.length > 0,
+    canPay: selUnpaid.length > 0 && !(state.iplCustom && state.iplCustomVal === ''), canUndo: selPaid.length > 0,
     payLabel: 'Tandai Lunas (' + selUnpaid.length + ' bulan · ' + rp(selUnpaid.length * payPer) + ')',
     custom: state.iplCustom, customVal: state.iplCustomVal, rate, rateFmt: rp(rate), showCustom: selUnpaid.length > 0,
     toggleCustom: () => { state.iplCustom = !state.iplCustom; if (state.iplCustom && !state.iplCustomVal) state.iplCustomVal = String(rate) },
     setCustomVal: ev => { state.iplCustomVal = ev.target.value.replace(/\D/g, '') },
-    customErr: state.iplCustom && !(customNum > 0) ? 'Isi nominal lebih dari 0' : '',
+    customErr: state.iplCustom && state.iplCustomVal === '' ? 'Isi nominal (boleh 0)' : '',
     undoLabel: 'Batalkan Lunas (' + selPaid.length + ')',
     hint: sel.length ? '' : 'Ketuk bulan untuk dipilih. Hijau = sudah lunas.',
     inM: state.iplInM, inY: state.iplInY, inLabel: MONTHS[state.iplInM] + ' ' + state.iplInY,
@@ -1389,6 +1391,27 @@ const iplSheet = computed(() => {
     pay: () => iplSave(r, selUnpaid, true, state.iplCustom ? customNum : null), undo: () => iplSave(r, selPaid, false)
   }
 })
+// bebas IPL pengurus: tandai lunas nominal 0 untuk rentang bulan; bulan yang sudah lunas tidak diubah
+const iplFreeMembers = computed(() => pgIsDefault.value ? [] : [...pgInti.value, ...pgKoridor.value, ...pgBidang.value].filter(p => p.nama && p.nama !== '—'))
+const iplFreeUnits = computed(() => state.residents.map(r => ({ id: r.id, koridor: r.koridor || 1, blok: r.blok, nama: r.nama })).sort((a, b) => a.koridor - b.koridor || String(a.blok).localeCompare(String(b.blok), 'id', { numeric: true })))
+async function iplSetFree(unitIds, from, to) {
+  if (!state.iplLoaded) { flash('Data IPL belum termuat, coba lagi'); return false }
+  const batch = writeBatch(db), inAt = { y: IPL_NOW_YEAR, m: IPL_NOW_MONTH }
+  let count = 0
+  for (const id of new Set(unitIds)) {
+    for (let year = from.y; year <= to.y; year++) {
+      const months = MONTHS.map((_, m) => m).filter(m => year * 12 + m >= from.y * 12 + from.m && year * 12 + m <= to.y * 12 + to.m && !iplPaidOf(id, year).includes(m))
+      if (!months.length) continue
+      count += months.length
+      batch.set(doc(db, 'ipl', iplKey(year, id)), {
+        unitId: id, year, updatedAt: Date.now(), paid: arrayUnion(...months),
+        amounts: Object.fromEntries(months.map(m => [m, 0])), paidAt: Object.fromEntries(months.map(m => [m, inAt]))
+      }, { merge: true })
+    }
+  }
+  if (!count) { flash('Semua bulan di periode itu sudah lunas'); return false }
+  try { await batch.commit(); flash('Bebas IPL diterapkan: ' + count + ' bulan'); return true } catch { flash('Gagal menyimpan bebas IPL'); return false }
+}
 async function iplSave(r, months, pay, custom = null) {
   if (!months.length) return
   const inAt = { y: state.iplInY, m: state.iplInM }
@@ -1644,10 +1667,20 @@ function finLoadForm() {
 }
 function finGuard() { return !state.finForm.dirty || window.confirm('Perubahan belum disimpan. Pindah periode dan buang perubahan?') }
 function finGo(y, m) { if (!finGuard()) return; state.finY = y; state.finM = m; finLoadForm() }
+// basis kas: semua uang IPL yang diterima pada bulan (y, m), apa pun bulan tagihannya
 const finCollected = (y, m) => {
-  const list = state.residents.filter(r => iplRate(r.status) > 0)
-  const paid = list.filter(r => iplPaidOf(r.id, y).includes(m))
-  return { collected: paid.reduce((a, r) => a + iplCollectedOf(r, y, m), 0), paidUnits: paid.length, totalUnits: list.length }
+  let collected = 0, paidUnits = 0
+  for (const r of state.residents) {
+    let got = 0
+    for (const year of iplYears) {
+      for (const mm of iplPaidOf(r.id, year)) {
+        const cp = iplCashPeriodOf(r.id, year, mm)
+        if (cp.y === y && cp.m === m) got += iplAmountOf(r.id, year, mm, iplRate(r.status))
+      }
+    }
+    if (got > 0) { collected += got; paidUnits++ }
+  }
+  return { collected, paidUnits, totalUnits: state.residents.filter(r => iplRate(r.status) > 0).length }
 }
 const finSum = items => items.reduce((a, i) => a + (Number(i.amount) || 0), 0)
 function finTouch(patch) { state.finForm = { ...state.finForm, ...patch, dirty: true } }
@@ -1715,7 +1748,7 @@ const finAdmin = computed(() => {
     }),
     years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => finGo(yy, m) })),
     cards: [
-      { label: 'Pemasukan IPL (otomatis)', value: rp(inc.collected), sub: inc.paidUnits + ' dari ' + inc.totalUnits + ' unit lunas', color: '#0A7C3A' },
+      { label: 'Pemasukan IPL (otomatis)', value: rp(inc.collected), sub: 'Diterima bulan ini dari ' + inc.paidUnits + ' unit, termasuk susulan', color: '#0A7C3A' },
       { label: 'Pemasukan Lainnya', value: rp(other), sub: f.incomes.filter(i => Number(i.amount) > 0).length + ' pos · total pemasukan ' + rp(totalInc), color: '#0E8F8F' },
       { label: 'Total Pengeluaran', value: rp(spend), sub: f.items.filter(i => Number(i.amount) > 0).length + ' pos terisi', color: '#C2410C' },
       { label: bal >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(bal)), sub: bal >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: bal >= 0 ? '#3554D1' : '#B4460F' }
@@ -1747,7 +1780,7 @@ const finPubView = computed(() => {
     years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => { state.finPY = yy } })),
     months: MONTHS.map((l, i) => ({ label: l.slice(0, 3), on: i === state.finPM, has: !!avail(i), pick: () => { state.finPM = i } })),
     summary: d ? [
-      { label: 'Pemasukan IPL', value: rp(d.income.collected), sub: d.income.paidUnits + ' dari ' + d.income.totalUnits + ' unit', color: '#0A7C3A' },
+      { label: 'Pemasukan IPL', value: rp(d.income.collected), sub: 'Diterima dari ' + d.income.paidUnits + ' unit', color: '#0A7C3A' },
       ...(other.length ? [{ label: 'Pemasukan Lainnya', value: rp(otherTotal), sub: other.length + ' sumber', color: '#0E8F8F' }] : []),
       { label: 'Total Pengeluaran', value: rp(total), sub: 'Alokasi ' + MONTHS[state.finPM] + ' ' + y, color: '#C2410C' },
       { label: bal >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(bal)), sub: bal >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: bal >= 0 ? '#3554D1' : '#B4460F' }
@@ -1798,7 +1831,7 @@ export function usePortal() {
     setProfileField, canSaveProfile, saveProfile, resetProfileForm,
     // paguyuban
     pengurusInti: pgInti, ketuaKoridor: pgKoridor, pengurusBidang: pgBidang,
-    pgIsDefault, addPg, seedPg, pgGroups: PG_GROUPS,
+    iplFreeMembers, iplFreeUnits, iplSetFree, pgIsDefault, addPg, seedPg, pgGroups: PG_GROUPS,
     pgFormOpen: computed(() => state.pgFormOpen), pgForm, pgFormTitle, closePgForm, pgGroupOpts, pgShowBlok,
     setPgJabatan, setPgNama, setPgBlok, canSavePg, savePgForm,
     // kegiatan

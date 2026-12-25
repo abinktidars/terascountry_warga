@@ -1,8 +1,10 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { usePortal } from '../../composables/usePortal'
+import FreeIplModal from '../FreeIplModal.vue'
 
 const { state, iplExportOpen, iplExportShow, iplExportClose, iplExportView, iplStart, iplStop, iplPeriodLabel, iplMonthOpts, iplYears, iplIsNow, setIplPM, setIplPY, iplToNow, setIplQ, iplStatusFilters, iplKoridorFilters, iplSummary, iplList, iplPager, iplSheet, iplClose } = usePortal()
+const freeOpen = ref(false)
 onMounted(iplStart)
 onUnmounted(iplStop)
 </script>
@@ -50,6 +52,7 @@ onUnmounted(iplStop)
       </select>
       <button v-if="!iplIsNow" class="now-btn" @click="iplToNow">Bulan ini</button>
       <span class="spacer"></span>
+      <button class="export-btn" @click="freeOpen = true"><span class="icon">volunteer_activism</span>Bebas IPL Pengurus</button>
       <button class="export-btn" @click="iplExportShow"><span class="icon">download</span>Export Laporan</button>
     </div>
 
@@ -95,6 +98,8 @@ onUnmounted(iplStop)
       </div>
     </div>
   </section>
+
+  <FreeIplModal v-if="freeOpen" @close="freeOpen = false" />
 
   <div v-if="iplExportOpen" class="overlay" @click.self="iplExportClose">
     <div class="sheet" role="dialog" aria-modal="true">
