@@ -1,113 +1,104 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
 
-const { outstandingFmt, openPay, paidYearFmt, paidCount, iplRows } = usePortal()
+const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeFmt, iplYearTabs, iplViewYear, iplPaidCount, iplRows } = usePortal()
 </script>
 
 <template>
-  <section class="summary-grid">
-    <div class="summary-card dark">
-      <span class="summary-label">Belum dibayar</span>
-      <span class="summary-value">{{ outstandingFmt }}</span>
-      <button class="pay-btn" @click="openPay">Bayar IPL</button>
-    </div>
-    <div class="summary-card">
-      <span class="summary-label light">Tarif IPL / bulan</span>
-      <span class="summary-value">Rp 250.000</span>
-      <span class="summary-sub">Keamanan, kebersihan, PJU, taman</span>
-    </div>
-    <div class="summary-card">
-      <span class="summary-label light">Dibayar tahun 2026</span>
-      <span class="summary-value">{{ paidYearFmt }}</span>
-      <span class="summary-sub">{{ paidCount }} dari 12 bulan</span>
-    </div>
+  <section class="due-card">
+    <span class="due-label">{{ outstanding ? 'Yang harus dibayar' : 'Tagihan Anda' }}</span>
+    <span class="due-value">{{ !iplReady ? '—' : outstanding ? outstandingFmt : 'Tidak ada tunggakan' }}</span>
+    <span class="due-note">{{ outstandingNote }}</span>
+    <button v-if="iplReady" class="pay-btn" @click="openPay()">{{ outstanding ? 'Bayar Sekarang' : 'Bayar di Muka' }}</button>
+    <span class="due-fee">Iuran {{ iplFeeFmt }} per bulan</span>
   </section>
 
-  <section class="history-card">
-    <div class="history-head">Riwayat Tagihan 2026</div>
-    <div v-for="(r, ri) in iplRows" :key="ri" class="history-row">
+  <section v-if="iplReady" class="history-card">
+    <h2 class="history-head">Riwayat Tagihan</h2>
+    <div class="year-tabs">
+      <button v-for="t in iplYearTabs" :key="t.year" class="year-tab" :class="{ on: t.on }" :aria-pressed="t.on" @click="t.pick">{{ t.year }}</button>
+    </div>
+    <p class="history-sum">Sudah lunas {{ iplPaidCount }} dari 12 bulan di tahun {{ iplViewYear }}</p>
+    <div v-for="r in iplRows" :key="r.month" class="history-row">
+      <span class="history-icon icon" :class="r.tone">{{ r.icon }}</span>
       <div class="history-info">
         <span class="history-month">{{ r.month }}</span>
         <span class="history-note">{{ r.note }}</span>
       </div>
-      <span class="history-amount">Rp 250.000</span>
-      <span class="history-status" :style="{ background: r.bg, color: r.fg }">{{ r.status }}</span>
+      <span class="history-status" :class="r.tone">{{ r.status }}</span>
     </div>
   </section>
 </template>
 
 <style scoped>
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
-}
-.summary-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
-  border-radius: 16px;
-  padding: 20px;
+.due-card {
+  background: #2A1D14;
+  color: #fff;
+  border-radius: 20px;
+  padding: 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.summary-card.dark {
-  background: #2A1D14;
-  color: #fff;
-  border: 0;
-}
-.summary-label { font-size: 13px; opacity: 0.75; }
-.summary-label.light { opacity: 1; color: #8A7563; }
-.summary-value { font-size: 26px; font-weight: 800; }
-.summary-sub { font-size: 12px; color: #8A7563; }
+.due-label { font-size: 16px; }
+.due-value { font-size: 32px; font-weight: 800; }
+.due-note, .due-fee { font-size: 15px; line-height: 1.5; color: #EFE6DA; }
 .pay-btn {
-  margin-top: 8px;
-  padding: 10px 14px;
+  margin: 8px 0 4px;
+  min-height: 52px;
   border: 0;
-  border-radius: 10px;
-  background: #F7702E;
+  border-radius: 12px;
+  background: #C2500F;
   color: #fff;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 700;
   cursor: pointer;
-  align-self: flex-start;
 }
-
 .history-card {
   background: #fff;
   border: 1px solid #EFE6DA;
   border-radius: 20px;
-  padding: 8px 20px 12px;
+  padding: 20px;
 }
-.history-head {
-  padding: 14px 0;
-  font-size: 16px;
-  font-weight: 800;
+.history-head { margin: 0 0 12px; font-size: 19px; font-weight: 800; }
+.year-tabs { display: flex; gap: 8px; }
+.year-tab {
+  flex: 1;
+  min-height: 48px;
+  border: 1.5px solid #EFE6DA;
+  border-radius: 12px;
+  background: #fff;
+  color: #2A1D14;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
 }
+.year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
+.history-sum { margin: 12px 0; font-size: 15px; color: #5E4B3C; }
 .history-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 14px 0;
   border-top: 1px solid #F3ECE2;
-  flex-wrap: wrap;
 }
-.history-info {
-  flex: 1;
-  min-width: 140px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.history-month { font-size: 14px; font-weight: 700; }
-.history-note { font-size: 12px; color: #8A7563; }
-.history-amount { font-size: 14px; font-weight: 700; min-width: 100px; }
+.history-icon { font-size: 26px; }
+.history-icon.paid { color: #0A7C3A; }
+.history-icon.wait { color: #8A5A00; }
+.history-icon.late { color: #B4460F; }
+.history-icon.next { color: #8A7563; }
+.history-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.history-month { font-size: 17px; font-weight: 700; }
+.history-note { font-size: 14px; color: #6B5848; }
 .history-status {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 6px 10px;
   border-radius: 999px;
-  min-width: 96px;
   text-align: center;
 }
+.history-status.paid { background: #DDF1E4; color: #0A5C2C; }
+.history-status.wait { background: #FFF3D6; color: #8A5A00; }
+.history-status.late { background: #FEEBDD; color: #9A3A0C; }
+.history-status.next { background: #F3ECE2; color: #6B5848; }
 </style>

@@ -1,7 +1,7 @@
 <script setup>
 import { usePortal } from '../composables/usePortal'
 
-const { payOpen, paySuccess, payForm, closePay, stop, payMonths, methods, payTotalFmt, payBtnBg, confirmPay } = usePortal()
+const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts, payAccount, copyAccount, payYearTabs, payYear, paySelectedNote, canPayYear, selectPayYear, payTotalFmt, payBtnBg, confirmPay } = usePortal()
 </script>
 
 <template>
@@ -9,8 +9,8 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, methods, payTot
     <div class="modal" @click="stop">
       <div v-if="paySuccess" class="success">
         <span class="success-icon icon">check</span>
-        <span class="success-title">Pembayaran Berhasil</span>
-        <span class="success-desc">Terima kasih, IPL Anda sudah tercatat lunas.</span>
+        <span class="success-title">Menunggu Verifikasi</span>
+        <span class="success-desc">Terima kasih, transfer Anda akan dicek oleh Koordinator Koridor.</span>
         <button class="success-btn" @click="closePay">Selesai</button>
       </div>
       <template v-if="payForm">
@@ -19,27 +19,39 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, methods, payTot
           <button class="close-btn icon" @click="closePay">close</button>
         </div>
         <div class="section">
-          <span class="section-label">Pilih bulan</span>
-          <div class="chips">
-            <button v-for="(m, mi) in payMonths" :key="mi" class="chip" :style="{ borderColor: m.bd, background: m.bg, color: m.fg }" @click="m.toggle">{{ m.label }}</button>
+          <span class="section-label">1. Pilih bulan</span>
+          <div class="year-tabs">
+            <button v-for="t in payYearTabs" :key="t.year" class="year-tab" :class="{ on: t.on }" @click="t.pick">{{ t.year }}</button>
           </div>
+          <div class="month-grid">
+            <button v-for="m in payMonths" :key="m.label" class="month" :class="m.tone" :disabled="m.disabled" :aria-pressed="m.on" @click="m.toggle">
+              <span>{{ m.label }}</span>
+              <small v-if="m.note">{{ m.note }}</small>
+            </button>
+          </div>
+          <button v-if="canPayYear" class="link-btn" @click="selectPayYear">Pilih semua bulan {{ payYear }}</button>
         </div>
         <div class="section">
-          <span class="section-label">Metode pembayaran</span>
-          <button v-for="(m, mi) in methods" :key="mi" class="method" :style="{ borderColor: m.bd }" @click="m.pick">
-            <span class="method-icon icon">{{ m.icon }}</span>
-            <span class="method-text">
-              <span class="method-label">{{ m.label }}</span>
-              <span class="method-sub">{{ m.sub }}</span>
-            </span>
-            <span class="method-dot" :style="{ borderColor: m.bd, background: m.dot }"></span>
-          </button>
+          <span class="section-label">2. Transfer ke Koordinator Koridor Anda</span>
+          <div v-if="payKoridorOpts.length" class="chips">
+            <button v-for="k in payKoridorOpts" :key="k.label" class="chip" :style="{ borderColor: k.bd, background: k.bg, color: k.fg }" @click="k.pick">{{ k.label }}</button>
+          </div>
+          <div v-if="payAccount" class="account">
+            <span class="account-name">{{ payAccount.nama }}</span>
+            <span class="account-num">{{ payAccount.rekening }}</span>
+            <button v-if="payAccount.number" class="copy-btn" @click="copyAccount">Salin nomor rekening</button>
+          </div>
+          <span v-else class="hint">Ketuk nomor koridor rumah Anda.</span>
         </div>
         <div class="total-row">
-          <span class="total-label">Total</span>
+          <span class="total-label">Total transfer</span>
           <span class="total-value">{{ payTotalFmt }}</span>
+          <span class="hint">{{ paySelectedNote }}</span>
         </div>
-        <button class="pay-btn" :style="{ background: payBtnBg }" @click="confirmPay">Bayar {{ payTotalFmt }}</button>
+        <div class="section">
+          <span class="section-label">3. Setelah transfer, ketuk tombol ini</span>
+          <button class="pay-btn" :style="{ background: payBtnBg }" @click="confirmPay">Saya Sudah Transfer</button>
+        </div>
       </template>
     </div>
   </div>
@@ -122,65 +134,101 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, methods, payTot
   flex-direction: column;
   gap: 8px;
 }
-.section-label { font-size: 13px; font-weight: 600; }
+.section-label { font-size: 16px; font-weight: 700; }
 .chips {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
 .chip {
-  padding: 8px 12px;
+  min-height: 44px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
-.method {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1.5px solid;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  color: #2A1D14;
-  width: 100%;
-  margin-bottom: 8px;
-}
-.method:last-child { margin-bottom: 0; }
-.method-icon { font-size: 22px; color: #A84503; }
-.method-text {
+.year-tabs { display: flex; gap: 8px; }
+.year-tab {
   flex: 1;
+  min-height: 44px;
+  border: 1.5px solid #EFE6DA;
+  border-radius: 12px;
+  background: #fff;
+  color: #2A1D14;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.month {
+  min-height: 56px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #D9C7B2;
+  border-radius: 12px;
+  background: #fff;
+  color: #2A1D14;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
-.method-label { font-size: 14px; font-weight: 700; }
-.method-sub { font-size: 12px; color: #8A7563; }
-.method-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid;
+.month small { font-size: 12px; font-weight: 600; }
+.month.on { background: #A84503; border-color: #A84503; color: #fff; }
+.month.paid { background: #DDF1E4; border-color: #BFE3CB; color: #0A5C2C; }
+.month.wait { background: #FFF3D6; border-color: #F0DFAE; color: #8A5A00; }
+.month:disabled { cursor: default; }
+.link-btn {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #A84503;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #F7EFE5;
+}
+.account-name { font-size: 15px; font-weight: 600; }
+.account-num { font-size: 20px; font-weight: 800; }
+.copy-btn {
+  margin-top: 8px;
+  min-height: 44px;
+  border: 1.5px solid #A84503;
+  border-radius: 10px;
+  background: #fff;
+  color: #A84503;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hint { font-size: 14px; color: #5E4B3C; }
 .total-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
   padding-top: 14px;
   border-top: 1px solid #F3ECE2;
 }
-.total-label { font-size: 14px; color: #5E4B3C; }
-.total-value { font-size: 22px; font-weight: 800; }
+.total-label { font-size: 15px; color: #5E4B3C; }
+.total-value { font-size: 28px; font-weight: 800; }
 .pay-btn {
-  padding: 14px;
+  min-height: 52px;
   border: 0;
   border-radius: 12px;
   color: #fff;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
 }

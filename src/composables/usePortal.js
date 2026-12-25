@@ -10,10 +10,19 @@ import { buildReport, exportExcel, exportPdf, exportInfographic } from './iplRep
 // ───────────────────────── constants ─────────────────────────
 // menu terkunci untuk publik = route non-admin dengan meta.auth (lihat router/index.js)
 const SENSITIVE = routes.filter(r => r.meta?.auth && !r.meta.admin).map(r => r.name)
-const FEE = 250000
+const FEE = 75000
+// Rekening Koordinator Koridor tujuan transfer IPL — ISI dengan data asli.
+const KOORDINATOR = {
+  1: { nama: 'Koordinator Koridor 1', bank: '', rekening: '' },
+  2: { nama: 'Koordinator Koridor 2', bank: '', rekening: '' },
+  3: { nama: 'Koordinator Koridor 3', bank: '', rekening: '' },
+  4: { nama: 'Koordinator Koridor 4', bank: '', rekening: '' },
+  5: { nama: 'Koordinator Koridor 5', bank: '', rekening: '' }
+}
 const MAX_HERO_IMAGES = 5
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-const DUE_IDX = 9 // Oktober
+const TODAY = new Date()
+const CUR_MONTH = TODAY.getMonth(), CUR_YEAR = TODAY.getFullYear()
 
 // [key, label, icon, sub, color, tint]
 const MODS = [
@@ -39,7 +48,7 @@ const PAGE_TITLES = { profil: 'Profil Saya' }
 const ADM_TITLES = { adm_dash: 'Dashboard Pengurus', adm_ipl: 'IPL', adm_keuangan: 'Laporan Keuangan', adm_keluhan: 'Keluhan', adm_warga: 'Data Warga', adm_paguyuban: 'Paguyuban', adm_info: 'Pengumuman', adm_piket: 'Jadwal Piket', adm_kegiatan: 'Kegiatan', adm_aset: 'Aset Komplek', adm_sosial: 'Info Sosial', adm_faq: 'FAQ', adm_pengurus: 'Admin Pengurus', adm_akun: 'Akun Warga' }
 
 // [blok, unit, nama]  (default status is derived separately so the C2 No. 14
-// special-case from the original prototype — which flips with paidUpTo — can
+// special-case from the original prototype — which flips with the paid months — can
 // be reproduced exactly)
 const RAW_UNITS = [
   ['A1', 'A1 No. 02', 'Budi Santoso'], ['A1', 'A1 No. 05', 'Siti Rahmawati'], ['A2', 'A2 No. 11', 'Hendra Wijaya'],
@@ -113,8 +122,8 @@ const PG_DEFAULTS = [
 const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
-  drawer: false, notif: false, pay: false, paid: false, payMonths: null, method: 'va', paidUpTo: 8,
-  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
+  drawer: false, notif: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplLoaded: false, myIplError: false,
+  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
   complaints: [
@@ -373,7 +382,7 @@ const roleLabel = computed(() => isAdmin.value ? 'Panel Pengurus' : isPublic.val
 
 const UNITS = computed(() => RAW_UNITS.map(u => {
   const unit = u[1]
-  const defStatus = unit === 'C2 No. 14' ? (state.paidUpTo > 9 ? 'Lunas' : 'Belum') : UNIT_DEFAULT_STATUS[unit]
+  const defStatus = unit === 'C2 No. 14' ? 'Belum' : UNIT_DEFAULT_STATUS[unit]
   return { blok: u[0], unit, nama: u[2], status: state.units[unit] || defStatus }
 }))
 const pendingCount = computed(() => UNITS.value.filter(u => u.status === 'Menunggu').length)
@@ -548,52 +557,112 @@ const notifOpen = computed(() => state.notif && isLogged.value)
 function toggleNotif() { state.notif = !state.notif }
 const notifs = computed(() => isAdmin.value
   ? [...(akunPendingCount.value ? [{ icon: 'how_to_reg', text: akunPendingCount.value + ' pendaftar akun warga menunggu persetujuan.', time: 'Perlu ditinjau', go: () => { state.notif = false; go('adm_akun') } }] : []), { icon: 'account_balance_wallet', text: pendingCount.value + ' pembayaran IPL menunggu verifikasi.', time: 'Hari ini' }, { icon: 'support_agent', text: 'Keluhan baru #K-0415 (Keamanan).', time: '1 hari lalu' }]
-  : [{ icon: 'payments', text: 'Tagihan IPL Oktober 2026 telah terbit.', time: '4 hari lalu' }, { icon: 'event', text: 'Kerja bakti bulanan Minggu, 12 Oktober.', time: '5 hari lalu' }, { icon: 'campaign', text: 'Laporan K-0412 sedang diproses.', time: '1 minggu lalu' }])
+  : [{ icon: 'payments', text: 'Tagihan IPL ' + MONTHS[CUR_MONTH] + ' ' + CUR_YEAR + ' telah terbit.', time: '4 hari lalu' }, { icon: 'event', text: 'Kerja bakti bulanan Minggu, 12 Oktober.', time: '5 hari lalu' }, { icon: 'campaign', text: 'Laporan K-0412 sedang diproses.', time: '1 minggu lalu' }])
 
-// ipl
-const unpaid = computed(() => { const arr = []; for (let i = state.paidUpTo; i <= DUE_IDX; i++) arr.push(i); return arr })
-const outstanding = computed(() => unpaid.value.length * FEE)
+// ipl (tampilan warga) — 1 bulan = 1 angka (tahun * 12 + bulan) agar bisa lintas tahun
+const monthKey = (y, m) => y * 12 + m
+const keyLabel = k => MONTHS[k % 12] + ' ' + Math.floor(k / 12)
+const NOW_KEY = monthKey(CUR_YEAR, CUR_MONTH)
+const IPL_FIRST_YEAR = 2026
+// tahun yang ditampilkan: 2026 s.d. tahun depan
+const IPL_YEARS = Array.from({ length: Math.max(CUR_YEAR + 1, 2027) - IPL_FIRST_YEAR + 1 }, (_, i) => IPL_FIRST_YEAR + i)
+// data dari koleksi `ipl` (diisi pengurus) untuk unit yang tertaut ke akun (users/{uid}.unitId)
+const myUnitId = computed(() => state.profile?.unitId || '')
+const myUnit = computed(() => state.residents.find(r => r.id === myUnitId.value))
+const myRate = computed(() => myUnit.value ? iplRate(myUnit.value.status) : 0)
+const iplReady = computed(() => !!myUnit.value && state.myIplLoaded)
+const iplNotice = computed(() => iplReady.value ? ''
+  : !myUnitId.value ? 'Akun Anda belum terhubung ke data rumah. Hubungi pengurus.'
+    : state.myIplError ? 'Data IPL tidak bisa dibuka. Hubungi pengurus.' : 'Memuat data...')
+let unsubscribeMyIpl = null
+watch(myUnitId, id => {
+  if (unsubscribeMyIpl) { unsubscribeMyIpl(); unsubscribeMyIpl = null }
+  state.myIpl = {}; state.myIplLoaded = false; state.myIplError = false; state.pendingPay = []; state.payMonths = null; state.pay = false
+  if (!id) return
+  unsubscribeMyIpl = onSnapshot(query(collection(db, 'ipl'), where('unitId', '==', id)), snap => {
+    state.myIpl = Object.fromEntries(snap.docs.map(d => [d.data().year, d.data().paid || []]))
+    state.myIplLoaded = true
+  }, () => { state.myIplLoaded = false; state.myIplError = true })
+}, { immediate: true })
+const isPaidKey = k => (state.myIpl[Math.floor(k / 12)] || []).includes(k % 12)
+const isOpenKey = k => iplReady.value && myRate.value > 0 && !isPaidKey(k) && !state.pendingPay.includes(k)
+const yearKeys = y => MONTHS.map((_, m) => monthKey(y, m))
+const allKeys = IPL_YEARS.flatMap(yearKeys)
+const unpaid = computed(() => allKeys.filter(k => isOpenKey(k) && k <= NOW_KEY))
+const outstanding = computed(() => unpaid.value.length * myRate.value)
 const outstandingFmt = computed(() => rp(outstanding.value))
-const outstandingNote = computed(() => outstanding.value ? unpaid.value.length + ' bulan · ' + unpaid.value.map(i => MONTHS[i]).join(', ') : 'Semua tagihan sudah lunas')
-const iplStatus = computed(() => outstanding.value ? { label: 'Belum Lunas', bg: '#FEEBDD', fg: '#B4460F' } : { label: 'Lunas', bg: '#DDF1E4', fg: '#0A5C2C' })
-const paidYearFmt = computed(() => rp(state.paidUpTo * FEE))
-const paidCount = computed(() => state.paidUpTo)
-const iplRows = computed(() => MONTHS.map((m, i) => {
-  const paid = i < state.paidUpTo, due = i <= DUE_IDX
-  const st = paid ? ['Lunas', '#DDF1E4', '#0A5C2C', i >= 8 ? 'Dibayar hari ini' : 'Dibayar 5 ' + m.slice(0, 3) + ' 2026']
-    : due ? ['Belum Bayar', '#FEEBDD', '#B4460F', 'Jatuh tempo 10 ' + m.slice(0, 3)]
-      : ['Mendatang', '#F3ECE2', '#6B5848', 'Terbit 1 ' + m.slice(0, 3)]
-  return { month: m + ' 2026', status: st[0], bg: st[1], fg: st[2], note: st[3] }
-}).reverse())
+const outstandingNote = computed(() => iplNotice.value || (unpaid.value.length ? unpaid.value.length + ' bulan · ' + unpaid.value.map(keyLabel).join(', ') : state.pendingPay.length ? 'Menunggu verifikasi koordinator' : 'Semua tagihan sudah lunas'))
+const iplStatus = computed(() => !iplReady.value ? { label: 'Belum Tersedia', bg: '#F3ECE2', fg: '#6B5848' } : outstanding.value ? { label: 'Belum Lunas', bg: '#FEEBDD', fg: '#B4460F' } : state.pendingPay.length ? { label: 'Menunggu Verifikasi', bg: '#FFF3D6', fg: '#8A5A00' } : { label: 'Lunas', bg: '#DDF1E4', fg: '#0A5C2C' })
+const iplFeeFmt = computed(() => rp(myUnit.value ? myRate.value : FEE))
+const yearTabs = (current, pick) => IPL_YEARS.map(y => ({ year: y, on: current === y, pick: () => pick(y) }))
+const iplYearTabs = computed(() => yearTabs(state.iplViewYear, y => { state.iplViewYear = y }))
+const iplViewYear = computed(() => state.iplViewYear)
+const iplPaidCount = computed(() => yearKeys(state.iplViewYear).filter(isPaidKey).length)
+// urut Januari → Desember
+const iplRows = computed(() => !iplReady.value ? [] : yearKeys(state.iplViewYear).map((k, i) => {
+  const short = MONTHS[i].slice(0, 3)
+  const late = k < NOW_KEY || (k === NOW_KEY && TODAY.getDate() > 10)
+  const st = isPaidKey(k) ? ['paid', 'Lunas', 'check_circle', 'Sudah dibayar']
+    : state.pendingPay.includes(k) ? ['wait', 'Dicek', 'hourglass_top', 'Menunggu dicek koordinator']
+      : late ? ['late', 'Belum Bayar', 'error', 'Lewat tanggal 10 ' + short]
+        : k === NOW_KEY ? ['late', 'Belum Bayar', 'error', 'Bayar sebelum 10 ' + short]
+          : ['next', 'Belum Waktunya', 'schedule', 'Tagihan mulai 1 ' + short]
+  return { month: MONTHS[i], tone: st[0], status: st[1], icon: st[2], note: st[3] }
+}))
 
-function openPay() { if (outstanding.value) { state.pay = true; state.paid = false; state.payMonths = null } else flash('Tidak ada tagihan tertunggak') }
+function openPay(year) {
+  // tombol "Bayar" memanggil tanpa tahun (atau dengan event klik)
+  const picked = typeof year === 'number' ? year : null
+  const first = allKeys.find(k => isOpenKey(k) && (!picked || Math.floor(k / 12) === picked))
+  if (first === undefined) return flash(iplNotice.value || 'Tidak ada bulan yang perlu dibayar')
+  state.payYear = Math.floor(first / 12)
+  state.payMonths = null
+  state.paid = false
+  state.pay = true
+}
 function closePay() { state.pay = false }
 function goIpl() { go('ipl') }
 function goKegiatan() { go('kegiatan') }
 
-const sel = computed(() => state.payMonths || unpaid.value)
-const payMonths = computed(() => unpaid.value.map(i => {
-  const on = sel.value.includes(i)
-  return { label: MONTHS[i], ...chip(on), toggle: () => { state.payMonths = on ? sel.value.filter(x => x !== i) : [...sel.value, i] } }
+// default: tunggakan; jika tidak ada, bulan terdekat yang belum dibayar
+const sel = computed(() => state.payMonths || (unpaid.value.length ? unpaid.value : allKeys.filter(isOpenKey).slice(0, 1)))
+const payYearTabs = computed(() => yearTabs(state.payYear, y => { state.payYear = y }))
+const payMonths = computed(() => yearKeys(state.payYear).map((k, i) => {
+  const open = isOpenKey(k), on = open && sel.value.includes(k)
+  return {
+    label: MONTHS[i], on, disabled: !open,
+    note: isPaidKey(k) ? 'Lunas' : !open ? 'Dicek' : on ? 'Dipilih' : '',
+    tone: isPaidKey(k) ? 'paid' : !open ? 'wait' : on ? 'on' : '',
+    toggle: () => { state.payMonths = on ? sel.value.filter(x => x !== k) : [...sel.value, k] }
+  }
 }))
-const methods = computed(() => [
-  ['va', 'Virtual Account BCA', 'account_balance', 'Konfirmasi otomatis'],
-  ['qris', 'QRIS', 'qr_code_2', 'Semua e-wallet & m-banking'],
-  ['tf', 'Transfer Bank', 'swap_horiz', 'Unggah bukti transfer']
-].map(([k, l, i, sub]) => ({ label: l, icon: i, sub, bd: state.method === k ? '#A84503' : '#EFE6DA', dot: state.method === k ? '#A84503' : '#fff', pick: () => { state.method = k } })))
-const payTotal = computed(() => sel.value.length * FEE)
+const paySelectedNote = computed(() => sel.value.length ? sel.value.length + ' bulan: ' + [...sel.value].sort((a, b) => a - b).map(keyLabel).join(', ') : 'Belum ada bulan dipilih')
+const canPayYear = computed(() => yearKeys(state.payYear).some(isOpenKey))
+function selectPayYear() { state.payMonths = [...new Set([...sel.value, ...yearKeys(state.payYear).filter(isOpenKey)])] }
+const payYear = computed(() => state.payYear)
+// koridor diambil dari unit akun ("Koridor 2 No. B1"); jika tidak ada, warga memilih sendiri
+const profileKoridor = computed(() => Number(myUnit.value?.koridor) || Number((/Koridor\s*(\d+)/i.exec(state.profile?.unit || '') || [])[1]) || 0)
+const payKoridor = computed(() => profileKoridor.value || state.payKoridor)
+const payKoridorOpts = computed(() => profileKoridor.value ? [] : Object.keys(KOORDINATOR).map(Number).map(k => ({ label: 'Koridor ' + k, ...chip(state.payKoridor === k), pick: () => { state.payKoridor = k } })))
+const payAccount = computed(() => {
+  const k = KOORDINATOR[payKoridor.value]
+  return k ? { nama: k.nama, bank: k.bank, number: k.rekening, rekening: k.rekening ? k.bank + ' ' + k.rekening : 'Nomor rekening belum tersedia' } : null
+})
+async function copyAccount() {
+  try { await navigator.clipboard.writeText(payAccount.value.number); flash('Nomor rekening disalin') } catch { flash('Gagal menyalin, silakan catat manual') }
+}
+const payTotal = computed(() => sel.value.length * myRate.value)
 const payTotalFmt = computed(() => rp(payTotal.value))
-const payBtnBg = computed(() => payTotal.value ? '#A84503' : '#D9C7B2')
+const payBtnBg = computed(() => payTotal.value && payAccount.value ? '#A84503' : '#D9C7B2')
 const payOpen = computed(() => state.pay)
 const paySuccess = computed(() => state.paid)
 const payForm = computed(() => !state.paid)
 function confirmPay() {
   if (!payTotal.value) return
-  let up = state.paidUpTo
-  const sorted = [...sel.value].sort((a, b) => a - b)
-  sorted.forEach(i => { if (i === up) up++ })
+  if (!payAccount.value) return flash('Pilih koridor Anda terlebih dahulu')
+  state.pendingPay = [...state.pendingPay, ...sel.value]
+  state.payMonths = null
   state.paid = true
-  state.paidUpTo = up
 }
 
 // warga data
@@ -1131,13 +1200,15 @@ const iplPaidOf = (id, year) => state.ipl[iplKey(year, id)] || []
 // nominal yang benar-benar dibayar pada bulan tsb (custom jika ada, jika tidak tarif standar)
 const iplAmountOf = (id, year, m, rate) => { const a = (state.iplAmt[iplKey(year, id)] || {})[m]; return Number.isFinite(a) ? a : rate }
 const iplCollectedOf = (r, year, m) => iplPaidOf(r.id, year).includes(m) ? iplAmountOf(r.id, year, m, iplRate(r.status)) : 0
+// periode kas: bulan saat pembayaran diinput (basis kas). Tanpa data paidAt (data lama) → jatuh ke bulan tagihannya.
+const iplCashPeriodOf = (id, year, m) => { const pa = (state.iplPaidAt[iplKey(year, id)] || {})[m]; return pa && Number.isFinite(pa.y) && Number.isFinite(pa.m) ? pa : { y: year, m } }
 let unsubscribeIpl = null
 function iplStart() {
   if (unsubscribeIpl) return
   unsubscribeIpl = onSnapshot(collection(db, 'ipl'), snap => {
-    const m = {}, a = {}
-    snap.docs.forEach(d => { const x = d.data(); const k = iplKey(x.year, x.unitId); m[k] = x.paid || []; a[k] = Object.fromEntries(Object.entries(x.amounts || {}).map(([i, v]) => [Number(i), Number(v)])) })
-    state.ipl = m; state.iplAmt = a
+    const m = {}, a = {}, pa = {}
+    snap.docs.forEach(d => { const x = d.data(); const k = iplKey(x.year, x.unitId); m[k] = x.paid || []; a[k] = Object.fromEntries(Object.entries(x.amounts || {}).map(([i, v]) => [Number(i), Number(v)])); pa[k] = Object.fromEntries(Object.entries(x.paidAt || {}).map(([i, v]) => [Number(i), { y: Number(v.y), m: Number(v.m) }])) })
+    state.ipl = m; state.iplAmt = a; state.iplPaidAt = pa
   }, () => flash('Tidak punya akses ke data IPL'))
 }
 function iplStop() { if (unsubscribeIpl) { unsubscribeIpl(); unsubscribeIpl = null } }
@@ -1156,13 +1227,23 @@ const iplBillable = computed(() => iplBase.value.filter(r => iplRate(r.status) >
 const isPaidNow = r => iplPaidOf(r.id, state.iplPY).includes(state.iplPM)
 const iplSummary = computed(() => {
   const list = iplBillable.value
-  const target = list.reduce((a, r) => a + iplRate(r.status), 0)
-  const collected = list.reduce((a, r) => a + iplCollectedOf(r, state.iplPY, state.iplPM), 0)
-  const paid = list.filter(isPaidNow).length
+  const py = state.iplPY, pm = state.iplPM
+  let target = 0, collected = 0, paid = 0, cashIn = 0
+  for (const r of list) {
+    const rate = iplRate(r.status)
+    target += rate
+    if (isPaidNow(r)) { paid++; collected += iplAmountOf(r.id, py, pm, rate) }
+    // kas masuk: semua pembayaran (lintas tahun & bulan tagihan) yang diinput pada periode terpilih
+    for (const year of iplYears) {
+      const months = iplPaidOf(r.id, year)
+      for (const mm of months) { const cp = iplCashPeriodOf(r.id, year, mm); if (cp.y === py && cp.m === pm) cashIn += iplAmountOf(r.id, year, mm, rate) }
+    }
+  }
   return {
     targetFmt: rp(target), collectedFmt: rp(collected), outstandingFmt: rp(target - collected),
     pct: target ? Math.round(collected / target * 100) : 0,
-    paid, unpaid: list.length - paid, total: list.length, free: iplBase.value.length - list.length
+    paid, unpaid: list.length - paid, total: list.length, free: iplBase.value.length - list.length,
+    cashIn, cashInFmt: rp(cashIn)
   }
 })
 const iplList = computed(() => {
@@ -1272,7 +1353,7 @@ async function iplRunExport(format) {
 }
 
 // bottom sheet: pilih tahun → pilih bulan → tandai lunas / batalkan
-function iplOpen(r) { state.iplCustom = false; state.iplCustomVal = ''; state.iplSheet = r; state.iplYear = state.iplPY; state.iplSel = iplPaidOf(r.id, state.iplPY).includes(state.iplPM) ? [] : [state.iplPM] }
+function iplOpen(r) { state.iplCustom = false; state.iplCustomVal = ''; state.iplSheet = r; state.iplYear = state.iplPY; state.iplInM = state.iplPM; state.iplInY = state.iplPY; state.iplSel = iplPaidOf(r.id, state.iplPY).includes(state.iplPM) ? [] : [state.iplPM] }
 function iplClose() { state.iplSheet = null }
 const iplSheet = computed(() => {
   const r = state.iplSheet
@@ -1302,16 +1383,21 @@ const iplSheet = computed(() => {
     customErr: state.iplCustom && !(customNum > 0) ? 'Isi nominal lebih dari 0' : '',
     undoLabel: 'Batalkan Lunas (' + selPaid.length + ')',
     hint: sel.length ? '' : 'Ketuk bulan untuk dipilih. Hijau = sudah lunas.',
+    inM: state.iplInM, inY: state.iplInY, inLabel: MONTHS[state.iplInM] + ' ' + state.iplInY,
+    setInM: ev => { state.iplInM = Number(ev.target.value) }, setInY: ev => { state.iplInY = Number(ev.target.value) },
+    inIsOther: selUnpaid.some(m => !(state.iplInY === state.iplYear && state.iplInM === m)),
     pay: () => iplSave(r, selUnpaid, true, state.iplCustom ? customNum : null), undo: () => iplSave(r, selPaid, false)
   }
 })
 async function iplSave(r, months, pay, custom = null) {
   if (!months.length) return
+  const inAt = { y: state.iplInY, m: state.iplInM }
   try {
     await setDoc(doc(db, 'ipl', iplKey(state.iplYear, r.id)), {
       unitId: r.id, year: state.iplYear, updatedAt: Date.now(),
       paid: pay ? arrayUnion(...months) : arrayRemove(...months),
-      amounts: Object.fromEntries(months.map(m => [m, pay ? (custom ?? deleteField()) : deleteField()]))
+      amounts: Object.fromEntries(months.map(m => [m, pay ? (custom ?? deleteField()) : deleteField()])),
+      paidAt: Object.fromEntries(months.map(m => [m, pay ? inAt : deleteField()]))
     }, { merge: true })
     state.iplSel = []; state.iplCustom = false; state.iplCustomVal = ''
     flash((pay ? 'Lunas: ' : 'Dibatalkan: ') + months.length + ' bulan ' + state.iplYear + ' · ' + r.blok)
@@ -1698,8 +1784,8 @@ export function usePortal() {
     // drawer / notif / toast
     drawerOpen, openDrawer, closeDrawer, stop, notifOpen, toggleNotif, notifs, toast, contacts: CONTACTS,
     // ipl
-    outstandingFmt, outstandingNote, iplStatus, paidYearFmt, paidCount, iplRows,
-    openPay, closePay, payOpen, paySuccess, payForm, payMonths, methods, payTotalFmt, payBtnBg, confirmPay,
+    iplReady, outstanding, outstandingFmt, outstandingNote, iplStatus, iplRows, iplFeeFmt, iplYearTabs, iplViewYear, iplPaidCount,
+    openPay, closePay, payOpen, paySuccess, payForm, payMonths, payKoridorOpts, payAccount, copyAccount, payYear, payYearTabs, paySelectedNote, canPayYear, selectPayYear, payTotalFmt, payBtnBg, confirmPay,
     // beranda
     heroImages, heroImageUploading, uploadHeroImage, removeHeroImage, MAX_HERO_IMAGES,
     upcomingTop, pastEvents: pastEvents, onDuty, publicAnnouncements, wargaAnnouncements, admAnnouncements,

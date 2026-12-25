@@ -67,6 +67,8 @@ service cloud.firestore {
     // pembayaran IPL per unit per tahun (dikelola pengurus)
     match /ipl/{id} {
       allow read, write: if canDo('adm_ipl');
+      // warga hanya membaca data rumahnya sendiri
+      allow read: if isWargaOrPengurus() && resource.data.unitId == myData().get('unitId', '');
     }
 
     // laporan keuangan bulanan: warga hanya melihat yang sudah dipublikasikan, pengurus mengelola semua

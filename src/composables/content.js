@@ -49,7 +49,7 @@ const DEFAULTS = {
     ['ipl', 'Apa itu IPL?', 'IPL adalah iuran bulanan warga untuk membiayai keamanan, kebersihan, listrik dan air fasilitas umum, perawatan taman, serta pemeliharaan fasilitas komplek. Rincian pemakaiannya bisa dilihat di menu Laporan Keuangan.'],
     ['ipl', 'Berapa besar IPL?', 'Rp 75.000 per unit setiap bulan.'],
     ['ipl', 'Kapan tagihan terbit dan jatuh tempo?', 'Tagihan terbit setiap tanggal 1 dan jatuh tempo setiap tanggal 10 pada bulan yang sama.'],
-    ['ipl', 'Bagaimana cara membayar?', 'Melalui menu Pembayaran IPL dengan Virtual Account BCA, QRIS, atau transfer bank (unggah bukti transfer). Pembayaran transfer akan diverifikasi pengurus.'],
+    ['ipl', 'Bagaimana cara membayar?', 'Transfer bank ke rekening Koordinator Koridor masing-masing. Detail rekening ada di menu Pembayaran IPL. Pembayaran akan diverifikasi koordinator.'],
     ['ipl', 'Bagaimana jika terlambat membayar?', 'Tagihan tetap tercatat sebagai tunggakan dan terakumulasi tiap bulan. Hubungi bendahara bila ada kendala agar dicarikan solusi.'],
     ['tata', 'Apa jam operasional gerbang?', 'Gerbang utama dibuka 24 jam. Gerbang belakang dibuka pukul 05.00–22.00; di luar jam tersebut gunakan gerbang utama.'],
     ['tata', 'Bagaimana aturan untuk tamu?', 'Tamu wajib lapor dan menitipkan identitas di pos security. Warga bertanggung jawab atas tamu yang diundang, termasuk kendaraannya.'],

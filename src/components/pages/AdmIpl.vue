@@ -10,10 +10,15 @@ onUnmounted(iplStop)
 <template>
   <section class="stats-grid">
     <div class="stat-card">
-      <span class="stat-label"><span class="stat-dot" style="background:#0A7C3A"></span>Terkumpul · {{ iplPeriodLabel }}</span>
+      <span class="stat-label"><span class="stat-dot" style="background:#0A7C3A"></span>Tagihan lunas · {{ iplPeriodLabel }}</span>
       <span class="stat-value">{{ iplSummary.collectedFmt }}</span>
       <div class="bar"><div class="bar-fill" :style="{ width: iplSummary.pct + '%' }"></div></div>
       <span class="stat-note">{{ iplSummary.pct }}% dari target {{ iplSummary.targetFmt }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label"><span class="stat-dot" style="background:#7048D6"></span>Kas masuk · {{ iplPeriodLabel }}</span>
+      <span class="stat-value">{{ iplSummary.cashInFmt }}</span>
+      <span class="stat-note">Uang diterima bulan ini, termasuk pembayaran susulan</span>
     </div>
     <div class="stat-card">
       <span class="stat-label"><span class="stat-dot" style="background:#C2410C"></span>Belum terkumpul</span>
@@ -159,7 +164,20 @@ onUnmounted(iplStop)
       </div>
       <div v-if="iplSheet.hint" class="hint">{{ iplSheet.hint }}</div>
 
-      <div class="step-label">3. Nominal</div>
+      <template v-if="iplSheet.showCustom">
+        <div class="step-label">3. Uang diterima bulan</div>
+        <div class="in-bar">
+          <select class="period-select" :value="iplSheet.inM" @change="iplSheet.setInM" aria-label="Bulan diterima">
+            <option v-for="m in iplMonthOpts" :key="m.i" :value="m.i">{{ m.label }}</option>
+          </select>
+          <select class="period-select" :value="iplSheet.inY" @change="iplSheet.setInY" aria-label="Tahun diterima">
+            <option v-for="y in iplYears" :key="y" :value="y">{{ y }}</option>
+          </select>
+        </div>
+        <div class="hint">Pembayaran dicatat sebagai <b>kas masuk</b> di {{ iplSheet.inLabel }}{{ iplSheet.inIsOther ? ' (pembayaran susulan).' : '.' }}</div>
+      </template>
+
+      <div class="step-label">{{ iplSheet.showCustom ? '4' : '3' }}. Nominal</div>
       <div v-if="iplSheet.showCustom" class="amt-box">
         <label class="amt-toggle"><input type="checkbox" :checked="iplSheet.custom" @change="iplSheet.toggleCustom" /> Nominal custom (tidak sesuai tarif {{ iplSheet.rateFmt }}/bulan)</label>
         <div v-if="iplSheet.custom" class="amt-field">
@@ -171,7 +189,7 @@ onUnmounted(iplStop)
       </div>
       <div v-else class="hint">Pilih bulan yang belum lunas untuk mengatur nominal.</div>
 
-      <div class="step-label">4. Konfirmasi</div>
+      <div class="step-label">{{ iplSheet.showCustom ? '5' : '4' }}. Konfirmasi</div>
       <div class="sheet-actions">
         <button class="primary-btn" :disabled="!iplSheet.canPay" @click="iplSheet.pay">{{ iplSheet.canPay ? iplSheet.payLabel : 'Tandai Lunas' }}</button>
         <button v-if="iplSheet.canUndo" class="ghost-btn" @click="iplSheet.undo">{{ iplSheet.undoLabel }}</button>
@@ -247,6 +265,8 @@ onUnmounted(iplStop)
 .month-btn.paid { background: #DDF1E4; border-color: #BFE3CB; color: #0A5C2C; }
 .month-btn.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
 .hint { font-size: 12px; color: #8A7563; }
+.in-bar { display: flex; gap: 8px; }
+.in-bar .period-select { flex: 1; }
 .amt-box { display: flex; flex-direction: column; gap: 8px; }
 .amt-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #2A1D14; cursor: pointer; }
 .amt-field { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #EFE6DA; border-radius: 12px; background: #FAF6F0; }
