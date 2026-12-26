@@ -134,37 +134,37 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   flex-direction: column;
   gap: 8px;
 }
-.section-label { font-size: 16px; font-weight: 700; }
+.section-label { font-size: 13px; font-weight: 700; }
 .chips {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
 .chip {
-  min-height: 44px;
+  min-height: 38px;
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .year-tabs { display: flex; gap: 8px; }
 .year-tab {
   flex: 1;
-  min-height: 44px;
+  min-height: 38px;
   border: 1.5px solid #EFE6DA;
   border-radius: 12px;
   background: #fff;
   color: #2A1D14;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
 .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .month {
-  min-height: 56px;
+  min-height: 46px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -173,21 +173,21 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   border-radius: 12px;
   background: #fff;
   color: #2A1D14;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.month small { font-size: 12px; font-weight: 600; }
+.month small { font-size: 11px; font-weight: 600; }
 .month.on { background: #A84503; border-color: #A84503; color: #fff; }
 .month.paid { background: #DDF1E4; border-color: #BFE3CB; color: #0A5C2C; }
 .month.wait { background: #FFF3D6; border-color: #F0DFAE; color: #8A5A00; }
 .month:disabled { cursor: default; }
 .link-btn {
-  min-height: 44px;
+  min-height: 36px;
   border: 0;
   background: none;
   color: #A84503;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
@@ -200,20 +200,20 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   border-radius: 12px;
   background: #F7EFE5;
 }
-.account-name { font-size: 15px; font-weight: 600; }
-.account-num { font-size: 20px; font-weight: 800; }
+.account-name { font-size: 13px; font-weight: 600; }
+.account-num { font-size: 16px; font-weight: 800; }
 .copy-btn {
   margin-top: 8px;
-  min-height: 44px;
+  min-height: 38px;
   border: 1.5px solid #A84503;
   border-radius: 10px;
   background: #fff;
   color: #A84503;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.hint { font-size: 14px; color: #5E4B3C; }
+.hint { font-size: 12px; color: #5E4B3C; }
 .total-row {
   display: flex;
   flex-direction: column;
@@ -221,14 +221,14 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   padding-top: 14px;
   border-top: 1px solid #F3ECE2;
 }
-.total-label { font-size: 15px; color: #5E4B3C; }
-.total-value { font-size: 28px; font-weight: 800; }
+.total-label { font-size: 14px; color: #5E4B3C; }
+.total-value { font-size: 22px; font-weight: 800; }
 .pay-btn {
-  min-height: 52px;
+  min-height: 46px;
   border: 0;
   border-radius: 12px;
   color: #fff;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }

@@ -40,17 +40,17 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
   flex-direction: column;
   gap: 8px;
 }
-.due-label { font-size: 16px; }
-.due-value { font-size: 32px; font-weight: 800; }
-.due-note, .due-fee { font-size: 15px; line-height: 1.5; color: #EFE6DA; }
+.due-label { font-size: 13px; }
+.due-value { font-size: 26px; font-weight: 800; }
+.due-note, .due-fee { font-size: 12px; line-height: 1.5; color: #EFE6DA; }
 .pay-btn {
   margin: 8px 0 4px;
-  min-height: 52px;
+  min-height: 42px;
   border: 0;
   border-radius: 12px;
   background: #C2500F;
   color: #fff;
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -60,21 +60,20 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
   border-radius: 20px;
   padding: 20px;
 }
-.history-head { margin: 0 0 12px; font-size: 19px; font-weight: 800; }
-.year-tabs { display: flex; gap: 8px; }
+.history-head { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+.year-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .year-tab {
-  flex: 1;
-  min-height: 48px;
+  min-height: 38px;
   border: 1.5px solid #EFE6DA;
   border-radius: 12px;
   background: #fff;
   color: #2A1D14;
-  font-size: 17px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
-.history-sum { margin: 12px 0; font-size: 15px; color: #5E4B3C; }
+.history-sum { margin: 12px 0; font-size: 13px; color: #5E4B3C; }
 .history-row {
   display: flex;
   align-items: center;
@@ -82,16 +81,16 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
   padding: 14px 0;
   border-top: 1px solid #F3ECE2;
 }
-.history-icon { font-size: 26px; }
+.history-icon { font-size: 22px; }
 .history-icon.paid { color: #0A7C3A; }
 .history-icon.wait { color: #8A5A00; }
 .history-icon.late { color: #B4460F; }
 .history-icon.next { color: #8A7563; }
 .history-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.history-month { font-size: 17px; font-weight: 700; }
-.history-note { font-size: 14px; color: #6B5848; }
+.history-month { font-size: 14px; font-weight: 700; }
+.history-note { font-size: 12px; color: #6B5848; }
 .history-status {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   padding: 6px 10px;
   border-radius: 999px;

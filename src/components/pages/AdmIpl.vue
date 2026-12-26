@@ -30,7 +30,7 @@ onUnmounted(iplStop)
     <div class="stat-card">
       <span class="stat-label"><span class="stat-dot" style="background:#3554D1"></span>Unit lunas</span>
       <span class="stat-value">{{ iplSummary.paid }} / {{ iplSummary.total }}</span>
-      <span class="stat-note">{{ iplSummary.free }} unit kosong bebas IPL</span>
+      <span class="stat-note">{{ iplSummary.free }} unit kosong · {{ iplSummary.exempt }} bebas iuran (tidak dihitung)</span>
     </div>
   </section>
 

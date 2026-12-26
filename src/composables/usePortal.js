@@ -123,7 +123,7 @@ const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
   drawer: false, notif: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplFree: [], myIplLoaded: false, myIplError: false,
-  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, iplLoaded: false, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPY: new Date().getFullYear(), finPM: new Date().getMonth(), iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
+  q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, iplLoaded: false, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPick: null, iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
   complaints: [
@@ -563,9 +563,11 @@ const notifs = computed(() => isAdmin.value
 const monthKey = (y, m) => y * 12 + m
 const keyLabel = k => MONTHS[k % 12] + ' ' + Math.floor(k / 12)
 const NOW_KEY = monthKey(CUR_YEAR, CUR_MONTH)
-const IPL_FIRST_YEAR = 2026
-// tahun yang ditampilkan: 2026 s.d. minimal 2029
-const IPL_YEARS = Array.from({ length: Math.max(CUR_YEAR + 1, 2029) - IPL_FIRST_YEAR + 1 }, (_, i) => IPL_FIRST_YEAR + i)
+// riwayat: 2023 s.d. dua tahun ke depan (bertambah sendiri tiap ganti tahun)
+const IPL_FIRST_YEAR = 2023
+const IPL_YEARS = Array.from({ length: CUR_YEAR + 2 - IPL_FIRST_YEAR + 1 }, (_, i) => IPL_FIRST_YEAR + i)
+// tunggakan baru dihitung mulai tahun ini; sebelumnya hanya riwayat
+const IPL_BILL_START = 2026
 // data dari koleksi `ipl` (diisi pengurus) untuk unit yang tertaut ke akun (users/{uid}.unitId)
 const myUnitId = computed(() => state.profile?.unitId || '')
 const myUnit = computed(() => state.residents.find(r => r.id === myUnitId.value))
@@ -586,7 +588,7 @@ watch(myUnitId, id => {
   }, () => { state.myIplLoaded = false; state.myIplError = true })
 }, { immediate: true })
 const isPaidKey = k => (state.myIpl[Math.floor(k / 12)] || []).includes(k % 12)
-const isOpenKey = k => iplReady.value && myRate.value > 0 && !isPaidKey(k) && !state.pendingPay.includes(k)
+const isOpenKey = k => k >= monthKey(IPL_BILL_START, 0) && iplReady.value && myRate.value > 0 && !isPaidKey(k) && !state.pendingPay.includes(k)
 const yearKeys = y => MONTHS.map((_, m) => monthKey(y, m))
 const allKeys = IPL_YEARS.flatMap(yearKeys)
 const unpaid = computed(() => allKeys.filter(k => isOpenKey(k) && k <= NOW_KEY))
@@ -595,7 +597,7 @@ const outstandingFmt = computed(() => rp(outstanding.value))
 const outstandingNote = computed(() => iplNotice.value || (unpaid.value.length ? unpaid.value.length + ' bulan · ' + unpaid.value.map(keyLabel).join(', ') : state.pendingPay.length ? 'Menunggu verifikasi koordinator' : 'Semua tagihan sudah lunas'))
 const iplStatus = computed(() => !iplReady.value ? { label: 'Belum Tersedia', bg: '#F3ECE2', fg: '#6B5848' } : outstanding.value ? { label: 'Belum Lunas', bg: '#FEEBDD', fg: '#B4460F' } : state.pendingPay.length ? { label: 'Menunggu Verifikasi', bg: '#FFF3D6', fg: '#8A5A00' } : { label: 'Lunas', bg: '#DDF1E4', fg: '#0A5C2C' })
 const iplFeeFmt = computed(() => rp(myUnit.value ? myRate.value : FEE))
-const yearTabs = (current, pick) => IPL_YEARS.map(y => ({ year: y, on: current === y, pick: () => pick(y) }))
+const yearTabs = (current, pick, years = IPL_YEARS) => years.map(y => ({ year: y, on: current === y, pick: () => pick(y) }))
 const iplYearTabs = computed(() => yearTabs(state.iplViewYear, y => { state.iplViewYear = y }))
 const iplViewYear = computed(() => state.iplViewYear)
 const iplPaidCount = computed(() => yearKeys(state.iplViewYear).filter(isPaidKey).length)
@@ -605,6 +607,7 @@ const iplRows = computed(() => !iplReady.value ? [] : yearKeys(state.iplViewYear
   const late = k < NOW_KEY || (k === NOW_KEY && TODAY.getDate() > 10)
   const st = isPaidKey(k) ? ['paid', 'Lunas', 'check_circle', state.myIplFree.includes(k) ? 'Bebas iuran' : 'Sudah dibayar']
     : state.pendingPay.includes(k) ? ['wait', 'Dicek', 'hourglass_top', 'Menunggu dicek koordinator']
+      : k < monthKey(IPL_BILL_START, 0) ? ['next', 'Tidak Ada Data', 'remove_circle_outline', 'Belum ada catatan pembayaran']
       : late ? ['late', 'Belum Bayar', 'error', 'Lewat tanggal 10 ' + short]
         : k === NOW_KEY ? ['late', 'Belum Bayar', 'error', 'Bayar sebelum 10 ' + short]
           : ['next', 'Belum Waktunya', 'schedule', 'Tagihan mulai 1 ' + short]
@@ -627,7 +630,7 @@ function goKegiatan() { go('kegiatan') }
 
 // default: tunggakan; jika tidak ada, bulan terdekat yang belum dibayar
 const sel = computed(() => state.payMonths || (unpaid.value.length ? unpaid.value : allKeys.filter(isOpenKey).slice(0, 1)))
-const payYearTabs = computed(() => yearTabs(state.payYear, y => { state.payYear = y }))
+const payYearTabs = computed(() => yearTabs(state.payYear, y => { state.payYear = y }, IPL_YEARS.filter(y => y >= IPL_BILL_START)))
 const payMonths = computed(() => yearKeys(state.payYear).map((k, i) => {
   const open = isOpenKey(k), on = open && sel.value.includes(k)
   return {
@@ -1062,7 +1065,7 @@ const sosialList = computed(() => content.socialList.value.filter(x => state.sf 
 // admin: dashboard
 // kartu depan dashboard pengurus: data nyata dari koleksi `ipl` (bulan berjalan, semua koridor)
 const admIpl = computed(() => {
-  const list = state.residents.filter(r => iplRate(r.status) > 0)
+  const list = state.residents.filter(r => iplRate(r.status) > 0 && !iplIsFree(r.id, IPL_NOW_YEAR, IPL_NOW_MONTH))
   const paid = list.filter(r => iplPaidOf(r.id, IPL_NOW_YEAR).includes(IPL_NOW_MONTH))
   const target = list.reduce((a, r) => a + iplRate(r.status), 0)
   const collected = paid.reduce((a, r) => a + iplCollectedOf(r, IPL_NOW_YEAR, IPL_NOW_MONTH), 0)
@@ -1194,14 +1197,16 @@ const showApp = computed(() => state.screen !== 'login')
 const IPL_RATE = { Pemilik: 75000, Kontrak: 75000, Barang: 45000, Kosong: 0 }
 const NOW = new Date()
 const IPL_NOW_YEAR = NOW.getFullYear(), IPL_NOW_MONTH = NOW.getMonth()
-// dari 2024 s.d. minimal 2029; awalnya tetap agar data lama tidak hilang dari hitungan kas
-const iplYears = Array.from({ length: Math.max(IPL_NOW_YEAR + 1, 2029) - 2024 + 1 }, (_, i) => 2024 + i)
+// selalu mulai 2023 agar data lama tidak hilang dari laporan; minimal s.d. 2029
+const iplYears = Array.from({ length: Math.max(IPL_NOW_YEAR + 2, 2029) - 2023 + 1 }, (_, i) => 2023 + i)
 const iplRate = st => IPL_RATE[st] || 0
 const iplKey = (year, id) => year + '_' + id
 const iplPaidOf = (id, year) => state.ipl[iplKey(year, id)] || []
 // nominal yang benar-benar dibayar pada bulan tsb (custom jika ada, jika tidak tarif standar)
 const iplAmountOf = (id, year, m, rate) => { const a = (state.iplAmt[iplKey(year, id)] || {})[m]; return Number.isFinite(a) ? a : rate }
 const iplCollectedOf = (r, year, m) => iplPaidOf(r.id, year).includes(m) ? iplAmountOf(r.id, year, m, iplRate(r.status)) : 0
+// bulan bebas IPL = lunas dengan nominal 0; tidak dihitung dalam target
+const iplIsFree = (id, year, m) => iplPaidOf(id, year).includes(m) && iplAmountOf(id, year, m) === 0
 // periode kas: bulan saat pembayaran diinput (basis kas). Tanpa data paidAt (data lama) → jatuh ke bulan tagihannya.
 const iplCashPeriodOf = (id, year, m) => { const pa = (state.iplPaidAt[iplKey(year, id)] || {})[m]; return pa && Number.isFinite(pa.y) && Number.isFinite(pa.m) ? pa : { y: year, m } }
 let unsubscribeIpl = null
@@ -1232,11 +1237,14 @@ const isPaidNow = r => iplPaidOf(r.id, state.iplPY).includes(state.iplPM)
 const iplSummary = computed(() => {
   const list = iplBillable.value
   const py = state.iplPY, pm = state.iplPM
-  let target = 0, collected = 0, paid = 0, cashIn = 0
+  let target = 0, collected = 0, paid = 0, cashIn = 0, exempt = 0
   for (const r of list) {
     const rate = iplRate(r.status)
-    target += rate
-    if (isPaidNow(r)) { paid++; collected += iplAmountOf(r.id, py, pm, rate) }
+    if (iplIsFree(r.id, py, pm)) exempt++
+    else {
+      target += rate
+      if (isPaidNow(r)) { paid++; collected += iplAmountOf(r.id, py, pm, rate) }
+    }
     // kas masuk: semua pembayaran (lintas tahun & bulan tagihan) yang diinput pada periode terpilih
     for (const year of iplYears) {
       const months = iplPaidOf(r.id, year)
@@ -1246,7 +1254,7 @@ const iplSummary = computed(() => {
   return {
     targetFmt: rp(target), collectedFmt: rp(collected), outstandingFmt: rp(target - collected),
     pct: target ? Math.round(collected / target * 100) : 0,
-    paid, unpaid: list.length - paid, total: list.length, free: iplBase.value.length - list.length,
+    paid, unpaid: list.length - exempt - paid, total: list.length - exempt, exempt, free: iplBase.value.length - list.length,
     cashIn, cashInFmt: rp(cashIn)
   }
 })
@@ -1643,7 +1651,7 @@ const FIN_CATS = [
 const FIN_STYLE = Object.fromEntries(FIN_CATS.map(c => [c[0], c]))
 const finStyle = name => FIN_STYLE[name] || [name, 'receipt_long', '#5B4A3E', '#EFE8E0']
 const finId = (y, m) => y + '_' + String(m + 1).padStart(2, '0')
-const finYears = [IPL_NOW_YEAR - 2, IPL_NOW_YEAR - 1, IPL_NOW_YEAR, IPL_NOW_YEAR + 1]
+const finYears = Array.from({ length: IPL_NOW_YEAR + 2 - 2023 + 1 }, (_, i) => 2023 + i)
 let unsubscribeFin = null, finMode = null
 function finStop() { if (unsubscribeFin) { unsubscribeFin(); unsubscribeFin = null; finMode = null } }
 function finStart(all) {
@@ -1770,21 +1778,24 @@ const finAdmin = computed(() => {
 
 // tampilan warga: hanya laporan yang sudah terbit
 const finPubView = computed(() => {
-  const y = state.finPY
-  const avail = i => state.fin[finId(y, i)]
-  const d = avail(state.finPM)
+  // hanya laporan terbit, terbaru di atas; default = yang terbaru
+  const key = r => r.year * 12 + r.month
+  const list = Object.values(state.fin).filter(r => r.published).sort((a, b) => key(b) - key(a))
+  const d = list.find(r => key(r) === state.finPick) || list[0]
+  const label = d ? MONTHS[d.month] + ' ' + d.year : ''
   const total = d ? finSum(d.items) : 0
   const other = d ? (d.otherIncome || []) : []
   const otherTotal = finSum(other)
   const bal = d ? d.income.collected + otherTotal - total : 0
   return {
-    year: y, label: MONTHS[state.finPM] + ' ' + y, has: !!d, note: d ? d.note : '',
-    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => { state.finPY = yy; state.finPM = monthFor(yy, state.finPM) } })),
-    months: MONTHS.map((l, i) => ({ label: l.slice(0, 3), on: i === state.finPM, has: !!avail(i), pick: () => { state.finPM = i } })),
+    label, has: !!d, note: d ? d.note : '',
+    selected: d ? key(d) : '',
+    periods: list.map((r, i) => ({ key: key(r), label: MONTHS[r.month] + ' ' + r.year + (i ? '' : ' (terbaru)') })),
+    pick: e => { state.finPick = Number(e.target.value) },
     summary: d ? [
       { label: 'Pemasukan IPL', value: rp(d.income.collected), sub: 'Diterima dari ' + d.income.paidUnits + ' unit', color: '#0A7C3A' },
       ...(other.length ? [{ label: 'Pemasukan Lainnya', value: rp(otherTotal), sub: other.length + ' sumber', color: '#0E8F8F' }] : []),
-      { label: 'Total Pengeluaran', value: rp(total), sub: 'Alokasi ' + MONTHS[state.finPM] + ' ' + y, color: '#C2410C' },
+      { label: 'Total Pengeluaran', value: rp(total), sub: 'Alokasi ' + label, color: '#C2410C' },
       { label: bal >= 0 ? 'Surplus' : 'Defisit', value: rp(Math.abs(bal)), sub: bal >= 0 ? 'Masuk saldo kas' : 'Ditutup dari saldo kas', color: bal >= 0 ? '#3554D1' : '#B4460F' }
     ] : [],
     incomeRows: d ? [{ nama: 'Iuran IPL', value: rp(d.income.collected) }, ...other.map(i => ({ nama: i.name, value: rp(i.amount) }))] : [],

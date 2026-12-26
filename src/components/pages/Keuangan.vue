@@ -8,12 +8,12 @@ onUnmounted(finStop)
 </script>
 
 <template>
-  <section class="months">
-    <button v-for="(y, yi) in finPubView.years" :key="'y' + yi" class="month-chip" :class="{ on: y.bg !== '#fff' }" @click="y.pick">{{ y.label }}</button>
-  </section>
-  <section class="months">
-    <button v-for="(m, i) in finPubView.months" :key="i" class="month-chip" :class="{ on: m.on, off: !m.has }" @click="m.pick">{{ m.label }}</button>
-  </section>
+  <label v-if="finPubView.has" class="filter">
+    <span class="filter-label">Laporan bulan</span>
+    <select class="filter-select" :value="finPubView.selected" @change="finPubView.pick">
+      <option v-for="p in finPubView.periods" :key="p.key" :value="p.key">{{ p.label }}</option>
+    </select>
+  </label>
 
   <section v-if="finPubView.has" class="summary">
     <div v-for="(s, i) in finPubView.summary" :key="i" class="sum-card">
@@ -59,26 +59,26 @@ onUnmounted(finStop)
 
   <section v-else class="panel empty">
     <span class="icon empty-icon">receipt_long</span>
-    <b>Laporan {{ finPubView.label }} belum tersedia</b>
-    <span>Bulan yang sudah ada laporannya ditandai lebih tegas pada pilihan bulan di atas.</span>
+    <b>Belum ada laporan keuangan</b>
+    <span>Laporan akan tampil di sini setelah dipublikasikan bendahara.</span>
   </section>
 
   <p class="note">Angka resmi disusun bendahara paguyuban. Pertanyaan lebih lanjut dapat disampaikan ke sekretariat.</p>
 </template>
 
 <style scoped>
-.months { display: flex; gap: 6px; flex-wrap: wrap; }
-.month-chip {
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid #EFE6DA;
+.filter { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+.filter-label { font-size: 13px; font-weight: 700; }
+.filter-select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #EFE6DA;
+  border-radius: 12px;
   background: #fff;
-  color: #5E4B3C;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  color: #2A1D14;
+  font-size: 14px;
+  font-weight: 700;
 }
-.month-chip.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
@@ -125,7 +125,6 @@ onUnmounted(finStop)
 .bar-fill { height: 100%; border-radius: 999px; }
 .row-pct { font-size: 12px; color: #8A7563; }
 .note { font-size: 12px; color: #8A7563; margin: 0; }
-.month-chip.off { opacity: .45; }
 .note-box { margin: 0; padding: 12px 14px; background: #FAF6F0; border: 1px solid #EFE6DA; border-radius: 12px; font-size: 13px; color: #5E4B3C; }
 .empty { align-items: center; text-align: center; padding: 36px 20px; color: #8A7563; font-size: 13px; }
 .empty b { color: #2A1D14; font-size: 15px; }

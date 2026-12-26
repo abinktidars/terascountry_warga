@@ -19,12 +19,14 @@ export function buildReport({ periods, label, units, paidOf, amountOf = (id, y, 
     const byYear = {}
     lateP.forEach(p => { (byYear[p.y] ||= []).push(months[p.m].slice(0, 3)) })
     const lateNote = Object.keys(byYear).map(y => byYear[y].join(', ') + ' ' + y).join('; ')
-    return { ...u, flags, paidCount, paidAmt, late, lateNote, isPaid: flags[0], nama: u.nama === '—' ? '' : u.nama }
+    // bebas IPL: lunas dengan nominal 0, tidak masuk target
+    const free = periods.filter((p, i) => flags[i] && amountOf(u.id, p.y, p.m, u.rate) === 0).length
+    return { ...u, flags, free, paidCount, paidAmt, late, lateNote, isPaid: flags[0], nama: u.nama === '—' ? '' : u.nama }
   })
 
   const koridors = [...new Set(rows.map(r => r.koridor))].sort((a, b) => a - b).map(k => {
     const g = rows.filter(r => r.koridor === k)
-    const target = g.reduce((a, r) => a + r.rate * P, 0)
+    const target = g.reduce((a, r) => a + r.rate * (P - r.free), 0)
     const collected = g.reduce((a, r) => a + r.paidAmt, 0)
     return { k, total: g.length, paidUnits: g.filter(r => r.isPaid).length, target, collected, pct: target ? Math.round(collected / target * 100) : 0 }
   })
@@ -33,7 +35,7 @@ export function buildReport({ periods, label, units, paidOf, amountOf = (id, y, 
   const multiYear = new Set(periods.map(p => p.y)).size > 1
   const trendPeriods = single ? months.map((_, m) => ({ y: periods[0].y, m })) : periods
   const trend = trendPeriods.map(p => {
-    const target = rows.reduce((a, r) => a + r.rate, 0)
+    const target = rows.reduce((a, r) => a + (paidOf(r.id, p.y).includes(p.m) && amountOf(r.id, p.y, p.m, r.rate) === 0 ? 0 : r.rate), 0)
     const collected = rows.filter(r => paidOf(r.id, p.y).includes(p.m)).reduce((a, r) => a + amountOf(r.id, p.y, p.m, r.rate), 0)
     return { label: months[p.m].slice(0, 3) + (multiYear ? " '" + String(p.y).slice(2) : ''), target, collected, pct: target ? Math.round(collected / target * 100) : 0, cur: single && p.m === periods[0].m }
   })
