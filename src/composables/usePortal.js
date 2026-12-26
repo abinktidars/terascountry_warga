@@ -956,12 +956,34 @@ const onDuty = computed(() => ({ names: state.piketRows[todayIdx.value]?.shifts[
 async function saveHeroImages(images) {
   await setDoc(doc(db, 'siteContent', 'homepage'), {
     heroImages: images,
-    heroImageUrl: images[0]?.url || '',
-    heroImagePath: images[0]?.path || '',
+    // field lama dikosongkan agar foto tidak tersimpan dua kali (batas dokumen 1 MB)
+    heroImageUrl: '',
+    heroImagePath: '',
     updatedAt: Date.now(),
     updatedBy: auth.currentUser.uid
   }, { merge: true })
   state.heroImages = images
+}
+
+// Foto disimpan sebagai data URL di Firestore (tanpa Firebase Storage). 5 foto harus muat dalam 1 dokumen (1 MB),
+// jadi tiap foto dikecilkan sampai maksimal HERO_MAX_CHARS.
+const HERO_MAX_CHARS = 180000
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  for (let width = Math.min(1200, bmp.width); width >= 400; width = Math.round(width * 0.85)) {
+    canvas.width = width
+    canvas.height = Math.round(bmp.height * width / bmp.width)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    for (const q of [0.82, 0.7, 0.6]) {
+      const url = canvas.toDataURL('image/jpeg', q)
+      if (url.length <= HERO_MAX_CHARS) return url
+    }
+  }
+  throw new Error('Foto terlalu besar')
 }
 
 async function uploadHeroImage(file) {
@@ -984,17 +1006,11 @@ async function uploadHeroImage(file) {
   if (state.heroImageUploading) return
 
   state.heroImageUploading = true
-  let uploadedImageRef
   try {
-    const fileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-') || 'hero-image'
-    const imagePath = `site-content/hero/${Date.now()}-${fileName}`
-    uploadedImageRef = storageRef(storage, imagePath)
-    await uploadBytes(uploadedImageRef, file, { contentType: file.type })
-    const imageUrl = await getDownloadURL(uploadedImageRef)
-    await saveHeroImages([...state.heroImages, { url: imageUrl, path: imagePath }])
+    const url = await shrinkImage(file)
+    await saveHeroImages([...state.heroImages, { url, path: 'firestore/' + Date.now() }])
     flash('Foto carousel ditambahkan')
   } catch (error) {
-    if (uploadedImageRef) await deleteObject(uploadedImageRef).catch(() => {})
     flash('Gagal mengunggah foto carousel')
   } finally {
     state.heroImageUploading = false
@@ -1008,7 +1024,7 @@ async function removeHeroImage(path) {
   state.heroImageUploading = true
   try {
     await saveHeroImages(state.heroImages.filter(img => img !== target))
-    if (target.path) await deleteObject(storageRef(storage, target.path)).catch(() => {})
+    if (target.path?.startsWith('site-content/')) await deleteObject(storageRef(storage, target.path)).catch(() => {})
     flash('Foto carousel dihapus')
   } catch (error) {
     flash('Gagal menghapus foto carousel')
