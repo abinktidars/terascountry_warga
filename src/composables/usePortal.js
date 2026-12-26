@@ -1217,8 +1217,10 @@ function iplStop() { if (unsubscribeIpl) { unsubscribeIpl(); unsubscribeIpl = nu
 const iplPeriodLabel = computed(() => MONTHS[state.iplPM] + ' ' + state.iplPY)
 const iplMonthOpts = MONTHS.map((label, i) => ({ i, label }))
 const iplIsNow = computed(() => state.iplPM === IPL_NOW_MONTH && state.iplPY === IPL_NOW_YEAR)
+// tahun berjalan dipilih → bulan ikut bulan sekarang (dibaca saat diklik, bukan saat aplikasi dibuka)
+const monthFor = (y, m) => { const d = new Date(); return y === d.getFullYear() ? d.getMonth() : m }
 function setIplPM(e) { state.iplPM = Number(e.target.value) }
-function setIplPY(e) { state.iplPY = Number(e.target.value) }
+function setIplPY(e) { state.iplPY = Number(e.target.value); state.iplPM = monthFor(state.iplPY, state.iplPM) }
 function iplToNow() { state.iplPM = IPL_NOW_MONTH; state.iplPY = IPL_NOW_YEAR }
 function setIplQ(e) { state.iplQ = e.target.value; state.iplPage = 1 }
 const iplStatusFilters = computed(() => ['Semua', 'Belum Bayar', 'Lunas'].map(l => ({ label: l, ...chip(state.iplS === l), pick: () => { state.iplS = l; state.iplPage = 1 } })))
@@ -1326,7 +1328,7 @@ const iplExportView = computed(() => {
     scope: state.iplK ? 'Koridor ' + state.iplK : 'Semua koridor',
     kinds: kinds.map(([k, l, sub]) => ({ label: l, sub, on: e.kind === k, pick: () => { state.iplExp = { ...state.iplExp, kind: k } } })),
     quarters: [1, 2, 3, 4].map(q => ({ label: 'Q' + q, sub: MONTHS[(q - 1) * 3].slice(0, 3) + '–' + MONTHS[q * 3 - 1].slice(0, 3), on: e.q === q, pick: () => { state.iplExp = { ...state.iplExp, q } } })),
-    from: e.from, to: e.to, setFromM: setRange('from', 'm'), setFromY: setRange('from', 'y'), setToM: setRange('to', 'm'), setToY: setRange('to', 'y'),
+    from: e.from, to: e.to, setFromM: setRange('from', 'm'), setFromY: setRange('from', 'y'), setToM: setRange('to', 'm'), setToY: ev => { const y = Number(ev.target.value); state.iplExp = { ...state.iplExp, to: { y, m: monthFor(y, state.iplExp.to.m) } } },
     formats: [
       { icon: 'table_view', label: 'Excel', sub: '.xlsx, rapi dengan warna & format Rupiah', go: () => iplRunExport('excel') },
       { icon: 'picture_as_pdf', label: 'PDF', sub: 'Tabel resmi siap cetak', go: () => iplRunExport('pdf') },
@@ -1386,7 +1388,7 @@ const iplSheet = computed(() => {
     undoLabel: 'Batalkan Lunas (' + selPaid.length + ')',
     hint: sel.length ? '' : 'Ketuk bulan untuk dipilih. Hijau = sudah lunas.',
     inM: state.iplInM, inY: state.iplInY, inLabel: MONTHS[state.iplInM] + ' ' + state.iplInY,
-    setInM: ev => { state.iplInM = Number(ev.target.value) }, setInY: ev => { state.iplInY = Number(ev.target.value) },
+    setInM: ev => { state.iplInM = Number(ev.target.value) }, setInY: ev => { state.iplInY = Number(ev.target.value); state.iplInM = monthFor(state.iplInY, state.iplInM) },
     inIsOther: selUnpaid.some(m => !(state.iplInY === state.iplYear && state.iplInM === m)),
     pay: () => iplSave(r, selUnpaid, true, state.iplCustom ? customNum : null), undo: () => iplSave(r, selPaid, false)
   }
@@ -1746,7 +1748,7 @@ const finAdmin = computed(() => {
       const d = state.fin[finId(y, i)]
       return { label: l.slice(0, 3), on: i === m, dot: !d ? '#E6DDD0' : d.published ? '#0A7C3A' : '#D99A1E', pick: () => finGo(y, i) }
     }),
-    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => finGo(yy, m) })),
+    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => finGo(yy, monthFor(yy, m)) })),
     cards: [
       { label: 'Pemasukan IPL (otomatis)', value: rp(inc.collected), sub: 'Diterima bulan ini dari ' + inc.paidUnits + ' unit, termasuk susulan', color: '#0A7C3A' },
       { label: 'Pemasukan Lainnya', value: rp(other), sub: f.incomes.filter(i => Number(i.amount) > 0).length + ' pos · total pemasukan ' + rp(totalInc), color: '#0E8F8F' },
@@ -1777,7 +1779,7 @@ const finPubView = computed(() => {
   const bal = d ? d.income.collected + otherTotal - total : 0
   return {
     year: y, label: MONTHS[state.finPM] + ' ' + y, has: !!d, note: d ? d.note : '',
-    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => { state.finPY = yy } })),
+    years: finYears.map(yy => ({ label: String(yy), ...chip(yy === y), pick: () => { state.finPY = yy; state.finPM = monthFor(yy, state.finPM) } })),
     months: MONTHS.map((l, i) => ({ label: l.slice(0, 3), on: i === state.finPM, has: !!avail(i), pick: () => { state.finPM = i } })),
     summary: d ? [
       { label: 'Pemasukan IPL', value: rp(d.income.collected), sub: 'Diterima dari ' + d.income.paidUnits + ' unit', color: '#0A7C3A' },

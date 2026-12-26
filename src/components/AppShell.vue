@@ -18,6 +18,16 @@ try { collapsed.value = localStorage.getItem('sidebarCollapsed') === '1' } catch
 watch(collapsed, (v) => {
   try { localStorage.setItem('sidebarCollapsed', v ? '1' : '0') } catch {}
 })
+
+// grup menu yang ditutup, disimpan per judul grup
+const closed = ref([])
+try { closed.value = JSON.parse(localStorage.getItem('navGroupsClosed')) || [] } catch {}
+const isClosed = (g) => !!g.title && closed.value.includes(g.title)
+function toggleGroup(title) {
+  closed.value = closed.value.includes(title) ? closed.value.filter(t => t !== title) : [...closed.value, title]
+  try { localStorage.setItem('navGroupsClosed', JSON.stringify(closed.value)) } catch {}
+}
+const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0), 0)
 </script>
 
 <template>
@@ -32,8 +42,12 @@ watch(collapsed, (v) => {
       </div>
       <nav class="nav">
         <div v-for="(g, gi) in navGroups" :key="gi" class="nav-group">
-          <span v-if="g.title" class="nav-group-title">{{ g.title }}</span>
-          <button v-for="(item, ii) in g.items" :key="ii" class="nav-item" :title="collapsed ? item.label : undefined" :style="{ background: item.navBg, color: item.navFg, fontWeight: item.navW }" @click="item.go">
+          <button v-if="g.title" class="nav-group-title" :aria-expanded="!isClosed(g)" @click="toggleGroup(g.title)">
+            <span class="nav-label">{{ g.title }}</span>
+            <span v-if="isClosed(g) && groupBadge(g)" class="nav-badge">{{ groupBadge(g) }}</span>
+            <span class="icon">{{ isClosed(g) ? 'expand_more' : 'expand_less' }}</span>
+          </button>
+          <button v-for="(item, ii) in g.items" v-show="collapsed || !isClosed(g)" :key="ii" class="nav-item" :title="collapsed ? item.label : undefined" :style="{ background: item.navBg, color: item.navFg, fontWeight: item.navW }" @click="item.go">
             <span class="icon">{{ item.icon }}</span>
             <span class="nav-label">{{ item.label }}</span>
             <span v-if="item.locked" class="icon nav-lock">lock</span>
@@ -116,8 +130,12 @@ watch(collapsed, (v) => {
         </div>
         <nav class="nav">
           <div v-for="(g, gi) in navGroups" :key="gi" class="nav-group">
-            <span v-if="g.title" class="nav-group-title">{{ g.title }}</span>
-            <button v-for="(item, ii) in g.items" :key="ii" class="nav-item drawer-nav-item" :style="{ background: item.navBg, color: item.navFg, fontWeight: item.navW }" @click="item.go">
+            <button v-if="g.title" class="nav-group-title" :aria-expanded="!isClosed(g)" @click="toggleGroup(g.title)">
+              <span class="nav-label">{{ g.title }}</span>
+              <span v-if="isClosed(g) && groupBadge(g)" class="nav-badge">{{ groupBadge(g) }}</span>
+              <span class="icon">{{ isClosed(g) ? 'expand_more' : 'expand_less' }}</span>
+            </button>
+            <button v-for="(item, ii) in g.items" v-show="!isClosed(g)" :key="ii" class="nav-item drawer-nav-item" :style="{ background: item.navBg, color: item.navFg, fontWeight: item.navW }" @click="item.go">
               <span class="icon">{{ item.icon }}</span>
               <span class="nav-label">{{ item.label }}</span>
               <span v-if="item.locked" class="icon nav-lock">lock</span>
@@ -215,13 +233,25 @@ watch(collapsed, (v) => {
   gap: 2px;
 }
 .nav-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
   padding: 4px 12px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #A8927D;
   text-transform: uppercase;
 }
+.nav-group-title:hover { background: #F7EFE5; }
+.nav-group-title .icon { font-size: 18px; line-height: 1; }
 .nav-item {
   display: flex;
   align-items: center;
