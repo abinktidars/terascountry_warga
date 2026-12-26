@@ -52,7 +52,7 @@ const {
   max-width: 420px;
   max-height: 90vh;
   overflow-y: auto;
-  background: #fff;
+  background: var(--bg-ffffff);
   border-radius: 20px;
   padding: 20px;
   display: flex;
@@ -70,8 +70,8 @@ const {
   height: 32px;
   border: 0;
   border-radius: 10px;
-  background: #F7EFE5;
-  color: #5E4B3C;
+  background: var(--bg-f7efe5);
+  color: var(--fg-5e4b3c);
   cursor: pointer;
 }
 .fields {
@@ -85,22 +85,22 @@ const {
   gap: 6px;
   font-size: 13px;
   font-weight: 700;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
 }
 .field input {
   padding: 11px 14px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 12px;
   font-size: 14px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .section {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.section-label { font-size: 13px; font-weight: 700; color: #5E4B3C; }
+.section-label { font-size: 13px; font-weight: 700; color: var(--fg-5e4b3c); }
 .status-opts {
   display: flex;
   gap: 6px;
@@ -110,11 +110,11 @@ const {
   padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid;
-  background: #fff;
+  background: var(--bg-ffffff);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .save-btn {
   padding: 14px;

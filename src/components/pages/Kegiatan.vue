@@ -52,8 +52,8 @@ const { events, pastEvents } = usePortal()
   gap: 12px;
 }
 .event-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -90,7 +90,7 @@ const { events, pastEvents } = usePortal()
   letter-spacing: 0.04em;
 }
 .event-title { font-size: 15px; font-weight: 700; text-wrap: pretty; }
-.event-meta { font-size: 12px; color: #8A7563; }
+.event-meta { font-size: 12px; color: var(--fg-8a7563); }
 .event-btn {
   padding: 10px 14px;
   border-radius: 10px;
@@ -106,8 +106,8 @@ const { events, pastEvents } = usePortal()
   gap: 12px;
 }
 .past-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   overflow: hidden;
   display: flex;
@@ -115,13 +115,13 @@ const { events, pastEvents } = usePortal()
 }
 .past-image {
   aspect-ratio: 16 / 9;
-  background: repeating-linear-gradient(135deg, #F3ECE2 0 10px, #EDE3D6 10px 20px);
+  background: repeating-linear-gradient(135deg, var(--bg-f3ece2) 0 10px, var(--bg-ede3d6) 10px 20px);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: ui-monospace, monospace;
   font-size: 11px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .past-text {
   padding: 14px;
@@ -130,5 +130,5 @@ const { events, pastEvents } = usePortal()
   gap: 2px;
 }
 .past-title { font-size: 14px; font-weight: 700; }
-.past-date { font-size: 12px; color: #8A7563; }
+.past-date { font-size: 12px; color: var(--fg-8a7563); }
 </style>

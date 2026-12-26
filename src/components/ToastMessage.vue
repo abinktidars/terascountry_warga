@@ -14,7 +14,7 @@ const { toast } = usePortal()
   transform: translateX(-50%);
   bottom: 96px;
   z-index: 70;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   padding: 12px 18px;
   border-radius: 12px;

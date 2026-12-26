@@ -37,7 +37,7 @@ const GROUPS = content.faqGroups
 }
 .group-title { font-size: 16px; font-weight: 700; }
 .list { display: flex; flex-direction: column; gap: 8px; }
-.item { background: #fff; border: 1px solid #EFE6DA; border-radius: 14px; }
+.item { background: var(--bg-ffffff); border: 1px solid var(--bd-efe6da); border-radius: 14px; }
 .q {
   list-style: none;
   cursor: pointer;
@@ -50,7 +50,7 @@ const GROUPS = content.faqGroups
   font-weight: 600;
 }
 .q::-webkit-details-marker { display: none; }
-.chev { color: #8A7563; transition: transform 0.15s; }
+.chev { color: var(--fg-8a7563); transition: transform 0.15s; }
 .item[open] .chev { transform: rotate(180deg); }
-.a { margin: 0; padding: 0 16px 16px; font-size: 14px; line-height: 1.6; color: #5E4B3C; }
+.a { margin: 0; padding: 0 16px 16px; font-size: 14px; line-height: 1.6; color: var(--fg-5e4b3c); }
 </style>

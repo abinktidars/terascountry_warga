@@ -40,8 +40,8 @@ const groups = [
 
 <style scoped>
 .seed-card {
-  background: #FFF3D6;
-  border: 1px solid #F0DDA8;
+  background: var(--bg-fff3d6);
+  border: 1px solid var(--bd-f0dda8);
   border-radius: 16px;
   padding: 16px 20px;
   display: flex;
@@ -49,10 +49,10 @@ const groups = [
   align-items: center;
   flex-wrap: wrap;
 }
-.seed-text { flex: 1; min-width: 220px; font-size: 14px; color: #8A5A00; }
+.seed-text { flex: 1; min-width: 220px; font-size: 14px; color: var(--fg-8a5a00); }
 .list-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
   display: flex;
@@ -68,7 +68,7 @@ const groups = [
   padding: 10px 14px;
   border: 0;
   border-radius: 12px;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -80,7 +80,7 @@ const groups = [
   align-items: center;
   gap: 14px;
   padding: 12px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
 .row-avatar {
   width: 40px;
@@ -95,17 +95,17 @@ const groups = [
 }
 .row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-nama { font-size: 14px; font-weight: 700; }
-.row-sub { font-size: 12px; color: #8A7563; }
+.row-sub { font-size: 12px; color: var(--fg-8a7563); }
 .edit-btn {
   width: 36px;
   height: 36px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 10px;
-  background: #fff;
+  background: var(--bg-ffffff);
   cursor: pointer;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   font-size: 18px;
 }
-.edit-btn:hover { background: #F7EFE5; }
-.empty { padding: 24px 0; text-align: center; font-size: 14px; color: #8A7563; }
+.edit-btn:hover { background: var(--bg-f7efe5); }
+.empty { padding: 24px 0; text-align: center; font-size: 14px; color: var(--fg-8a7563); }
 </style>

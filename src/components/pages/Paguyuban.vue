@@ -59,8 +59,8 @@ const { pengurusInti, ketuaKoridor, pengurusBidang } = usePortal()
 
 <style scoped>
 .intro-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 24px;
   gap: 20px;
@@ -79,7 +79,7 @@ const { pengurusInti, ketuaKoridor, pengurusBidang } = usePortal()
   gap: 6px;
 }
 .intro-title { font-size: 20px; font-weight: 800; }
-.intro-desc { font-size: 14px; color: #5E4B3C; line-height: 1.6; text-wrap: pretty; }
+.intro-desc { font-size: 14px; color: var(--fg-5e4b3c); line-height: 1.6; text-wrap: pretty; }
 
 .section {
   display: flex;
@@ -100,8 +100,8 @@ const { pengurusInti, ketuaKoridor, pengurusBidang } = usePortal()
 .inti-card {
   flex: 1 1 220px;
   max-width: 360px;
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -127,7 +127,7 @@ const { pengurusInti, ketuaKoridor, pengurusBidang } = usePortal()
 }
 .inti-nama { font-size: 15px; font-weight: 700; }
 .inti-jabatan { font-size: 12px; font-weight: 700; }
-.inti-blok { font-size: 12px; color: #8A7563; }
+.inti-blok { font-size: 12px; color: var(--fg-8a7563); }
 
 @media (max-width: 700px) {
   .intro-card {

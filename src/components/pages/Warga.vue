@@ -71,8 +71,8 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   gap: 12px;
 }
 .stat-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -84,7 +84,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .stat-dot {
   width: 8px;
@@ -94,8 +94,8 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
 .stat-value { font-size: 26px; font-weight: 800; }
 
 .list-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
   display: flex;
@@ -115,11 +115,11 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   align-items: center;
   gap: 8px;
   padding: 0 14px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 12px;
-  background: #FAF6F0;
+  background: var(--bg-faf6f0);
 }
-.search-icon { font-size: 20px; color: #8A7563; }
+.search-icon { font-size: 20px; color: var(--fg-8a7563); }
 .search-box input {
   flex: 1;
   border: 0;
@@ -127,7 +127,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   padding: 12px 0;
   font-size: 14px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .add-btn {
   display: flex;
@@ -136,7 +136,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   padding: 11px 14px;
   border: 0;
   border-radius: 12px;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -164,7 +164,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   align-items: center;
   gap: 14px;
   padding: 12px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
   flex-wrap: wrap;
 }
 .row-blok {
@@ -173,8 +173,8 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   padding: 0 6px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #F7EFE5;
-  color: #A84503;
+  background: var(--bg-f7efe5);
+  color: var(--fg-a84503);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,8 +190,8 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   gap: 2px;
 }
 .row-nama { font-size: 14px; font-weight: 700; }
-.row-sub { font-size: 12px; color: #8A7563; }
-.row-phone { font-size: 12px; color: #5E4B3C; min-width: 110px; }
+.row-sub { font-size: 12px; color: var(--fg-8a7563); }
+.row-phone { font-size: 12px; color: var(--fg-5e4b3c); min-width: 110px; }
 .row-status {
   font-size: 12px;
   font-weight: 700;
@@ -202,27 +202,27 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
 .edit-btn {
   width: 36px;
   height: 36px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 10px;
-  background: #fff;
+  background: var(--bg-ffffff);
   cursor: pointer;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   font-size: 18px;
 }
-.edit-btn:hover { background: #F7EFE5; }
+.edit-btn:hover { background: var(--bg-f7efe5); }
 .empty {
   padding: 32px 0;
   text-align: center;
   font-size: 14px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .filter-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  background: #FAF6F0;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-faf6f0);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 14px;
 }
 .filter-row { display: flex; align-items: center; gap: 12px; }
@@ -231,7 +231,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 700;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .chips {
   display: flex;
@@ -243,7 +243,7 @@ const { wargaStats, state, setQ, isAdminWarga, addWarga, wargaFilters, koridorFi
 .summary {
   font-size: 13px;
   font-weight: 600;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   margin-bottom: -6px;
 }
 @media (max-width: 560px) {

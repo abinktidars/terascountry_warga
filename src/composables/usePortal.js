@@ -33,10 +33,10 @@ const MODS = [
   ['kegiatan', 'Kegiatan Warga', 'event', 'Agenda komplek', '#B8325F', '#FDE6EE'],
   ['piket', 'Jadwal Security', 'shield_person', 'Piket & shift', '#0A7C3A', '#DDF1E4'],
   ['cctv', 'CCTV', 'videocam', 'Pantau komplek', '#5B4A3E', '#EFE8E0'],
-  ['keluhan', 'Lapor Keluhan', 'campaign', 'Sampaikan masalah', '#C2410C', '#FDE9DC'],
-  ['surat', 'Unduh Surat', 'description', 'Pengantar RT/RW', '#3554D1', '#E4EAFF'],
   ['aset', 'Aset Komplek', 'inventory_2', 'Fasilitas & inventaris', '#0A7C3A', '#DDF1E4'],
+  ['surat', 'Unduh Surat', 'description', 'Pengantar RT/RW', '#3554D1', '#E4EAFF'],
   ['sosial', 'Info Sosial', 'diversity_3', 'Rekomendasi warga', '#7048D6', '#EEE8FD'],
+  ['keluhan', 'Lapor Keluhan', 'campaign', 'Sampaikan masalah', '#C2410C', '#FDE9DC'],
   ['paguyuban', 'Struktur Paguyuban', 'account_tree', 'Struktur pengurus', '#7048D6', '#EEE8FD'],
   ['faq', 'FAQ', 'help', 'Tata tertib & info IPL', '#3554D1', '#E4EAFF']
 ]
@@ -163,7 +163,7 @@ let authInitialized = false
 
 // ───────────────────────── small helpers ─────────────────────────
 const rp = n => 'Rp ' + n.toLocaleString('id-ID')
-const chip = a => (a ? { bg: '#2A1D14', fg: '#fff', bd: '#2A1D14' } : { bg: '#fff', fg: '#5E4B3C', bd: '#EFE6DA' })
+const chip = a => (a ? { bg: 'var(--bg-2a1d14)', fg: '#ffffff', bd: 'var(--bd-2a1d14)' } : { bg: 'var(--bg-ffffff)', fg: 'var(--fg-5e4b3c)', bd: 'var(--bd-efe6da)' })
 
 function flash(msg) {
   clearTimeout(toastTimer)
@@ -393,8 +393,8 @@ function mk(key, label, icon, extra) {
   return {
     key, label, icon,
     go: () => go(key),
-    navBg: active ? '#F7EFE5' : 'transparent',
-    navFg: active ? '#A84503' : '#4A3828',
+    navBg: active ? 'var(--bg-f7efe5)' : 'transparent',
+    navFg: active ? 'var(--fg-a84503)' : 'var(--fg-4a3828)',
     navW: active ? 700 : 500,
     locked: isPublic.value && SENSITIVE.includes(key),
     soon: key === 'cctv',
@@ -416,15 +416,15 @@ const navGroups = computed(() => isAdmin.value
 const services = computed(() => MODS.slice(1).filter(m => !HIDDEN_MODS.includes(m[0])).map(([key, label, icon, sub, color, tint]) => ({ label, icon, sub, color, tint, locked: isPublic.value && SENSITIVE.includes(key), go: () => go(key) })))
 
 function bnItem(k, l, i) {
-  return { label: l, icon: i, go: () => go(k), bg: state.page === k ? '#F7EFE5' : 'transparent', fg: state.page === k ? '#A84503' : '#6B5848' }
+  return { label: l, icon: i, go: () => go(k), bg: state.page === k ? 'var(--bg-f7efe5)' : 'transparent', fg: state.page === k ? 'var(--fg-a84503)' : 'var(--fg-6b5848)' }
 }
 function moreItem() {
-  return { label: 'Lainnya', icon: 'apps', go: () => { state.drawer = true }, bg: state.drawer ? '#F7EFE5' : 'transparent', fg: '#6B5848' }
+  return { label: 'Lainnya', icon: 'apps', go: () => { state.drawer = true }, bg: state.drawer ? 'var(--bg-f7efe5)' : 'transparent', fg: 'var(--fg-6b5848)' }
 }
 const bottomNav = computed(() => isAdmin.value
   ? [bnItem('adm_dash', 'Dashboard', 'space_dashboard'), bnItem('adm_ipl', 'IPL', 'account_balance_wallet'), bnItem('adm_keluhan', 'Keluhan', 'support_agent'), bnItem('adm_info', 'Info', 'campaign'), moreItem()]
   : isPublic.value
-    ? [bnItem('beranda', 'Beranda', 'home'), bnItem('kegiatan', 'Kegiatan', 'event'), bnItem('paguyuban', 'Pengurus', 'account_tree'), bnItem('faq', 'FAQ', 'help'), { label: 'Masuk', icon: 'login', go: () => requireLogin(null), bg: 'transparent', fg: '#A84503' }]
+    ? [bnItem('beranda', 'Beranda', 'home'), bnItem('kegiatan', 'Kegiatan', 'event'), bnItem('paguyuban', 'Pengurus', 'account_tree'), bnItem('faq', 'FAQ', 'help'), { label: 'Masuk', icon: 'login', go: () => requireLogin(null), bg: 'transparent', fg: 'var(--fg-a84503)' }]
     : [bnItem('beranda', 'Beranda', 'home'), bnItem('ipl', 'IPL', 'payments'), bnItem('kegiatan', 'Kegiatan', 'event'), bnItem('faq', 'FAQ', 'help'), moreItem()])
 
 const cur = computed(() => MODS.find(m => m[0] === state.page))
@@ -455,8 +455,8 @@ async function logout() {
 const loginSub = computed(() => state.loginMode === 'daftar' ? 'Daftar dengan nomor HP/WhatsApp. Akun aktif setelah disetujui pengurus.' : state.redirect ? 'Halaman ini berisi data warga. Silakan masuk untuk melanjutkan.' : state.loginTab === 'pengurus' ? 'Masuk dengan email pengurus.' : 'Masuk dengan nomor HP/WhatsApp yang terdaftar.')
 const loginTabs = computed(() => [['warga', 'Warga'], ['pengurus', 'Pengurus']].map(([k, l]) => ({
   label: l,
-  bg: state.loginTab === k ? '#fff' : 'transparent',
-  fg: state.loginTab === k ? '#2A1D14' : '#6B5848',
+  bg: state.loginTab === k ? 'var(--bg-ffffff)' : 'transparent',
+  fg: state.loginTab === k ? 'var(--fg-2a1d14)' : 'var(--fg-6b5848)',
   sh: state.loginTab === k ? '0 1px 3px rgba(42,29,20,0.12)' : 'none',
   pick: () => { state.loginTab = k; state.loginErr = '' }
 })))
@@ -595,7 +595,7 @@ const unpaid = computed(() => allKeys.filter(k => isOpenKey(k) && k <= NOW_KEY))
 const outstanding = computed(() => unpaid.value.length * myRate.value)
 const outstandingFmt = computed(() => rp(outstanding.value))
 const outstandingNote = computed(() => iplNotice.value || (unpaid.value.length ? unpaid.value.length + ' bulan · ' + unpaid.value.map(keyLabel).join(', ') : state.pendingPay.length ? 'Menunggu verifikasi koordinator' : 'Semua tagihan sudah lunas'))
-const iplStatus = computed(() => !iplReady.value ? { label: 'Belum Tersedia', bg: '#F3ECE2', fg: '#6B5848' } : outstanding.value ? { label: 'Belum Lunas', bg: '#FEEBDD', fg: '#B4460F' } : state.pendingPay.length ? { label: 'Menunggu Verifikasi', bg: '#FFF3D6', fg: '#8A5A00' } : { label: 'Lunas', bg: '#DDF1E4', fg: '#0A5C2C' })
+const iplStatus = computed(() => !iplReady.value ? { label: 'Belum Tersedia', bg: 'var(--bg-f3ece2)', fg: 'var(--fg-6b5848)' } : outstanding.value ? { label: 'Belum Lunas', bg: 'var(--bg-feebdd)', fg: 'var(--fg-b4460f)' } : state.pendingPay.length ? { label: 'Menunggu Verifikasi', bg: 'var(--bg-fff3d6)', fg: 'var(--fg-8a5a00)' } : { label: 'Lunas', bg: 'var(--bg-ddf1e4)', fg: 'var(--fg-0a5c2c)' })
 const iplFeeFmt = computed(() => rp(myUnit.value ? myRate.value : FEE))
 const yearTabs = (current, pick, years = IPL_YEARS) => years.map(y => ({ year: y, on: current === y, pick: () => pick(y) }))
 const iplYearTabs = computed(() => yearTabs(state.iplViewYear, y => { state.iplViewYear = y }))
@@ -727,11 +727,11 @@ function setWfNama(e) { state.wargaForm = { ...state.wargaForm, nama: e.target.v
 function setWfJumlah(e) { state.wargaForm = { ...state.wargaForm, jumlah: e.target.value } }
 function setWfPhone(e) { state.wargaForm = { ...state.wargaForm, phone: e.target.value } }
 const wfKoridorOpts = computed(() => KORIDOR_OPTS.map(k => ({
-  label: 'Koridor ' + k, bd: state.wargaForm.koridor === k ? '#A84503' : '#EFE6DA',
+  label: 'Koridor ' + k, bd: state.wargaForm.koridor === k ? '#a84503' : 'var(--bd-efe6da)',
   pick: () => { state.wargaForm = { ...state.wargaForm, koridor: k } }
 })))
 const wfStatusOpts = computed(() => Object.keys(ST).map(k => ({
-  label: ST[k][0], bd: state.wargaForm.status === k ? '#A84503' : '#EFE6DA',
+  label: ST[k][0], bd: state.wargaForm.status === k ? '#a84503' : 'var(--bd-efe6da)',
   pick: () => { state.wargaForm = { ...state.wargaForm, status: k } }
 })))
 const canSaveWarga = computed(() => !!state.wargaForm.blok.trim())
@@ -793,7 +793,7 @@ const setPgJabatan = e => setPgField('jabatan', e)
 const setPgNama = e => setPgField('nama', e)
 const setPgBlok = e => setPgField('blok', e)
 const pgGroupOpts = computed(() => Object.keys(PG_GROUPS).map(k => ({
-  label: PG_GROUPS[k], bd: state.pgForm.group === k ? '#A84503' : '#EFE6DA',
+  label: PG_GROUPS[k], bd: state.pgForm.group === k ? '#a84503' : 'var(--bd-efe6da)',
   pick: () => { state.pgForm = { ...state.pgForm, group: k } }
 })))
 const pgShowBlok = computed(() => true)
@@ -945,12 +945,14 @@ const piketCells = computed(() => {
   const cells = []
   PIKET_DAYS.forEach((d, i) => {
     const t = i === todayIdx.value
-    cells.push({ text: d + (t ? ' · Hari ini' : ''), bg: t ? '#DDF1E4' : 'transparent', fg: t ? '#0A5C2C' : '#2A1D14', w: 700 })
-    for (let k = 0; k < SHIFTS.length; k++) cells.push({ text: state.piketRows[i]?.shifts[k] || '—', bg: t ? '#EEF8F1' : 'transparent', fg: '#2A1D14', w: t && k === shiftIdx.value ? 800 : 500 })
+    cells.push({ text: d + (t ? ' · Hari ini' : ''), bg: t ? 'var(--bg-ddf1e4)' : 'transparent', fg: t ? 'var(--fg-0a5c2c)' : 'var(--fg-2a1d14)', w: 700 })
+    for (let k = 0; k < SHIFTS.length; k++) cells.push({ text: state.piketRows[i]?.shifts[k] || '—', bg: t ? 'var(--bg-eef8f1)' : 'transparent', fg: 'var(--fg-2a1d14)', w: t && k === shiftIdx.value ? 800 : 500 })
   })
   return cells
 })
 const onDuty = computed(() => ({ names: state.piketRows[todayIdx.value]?.shifts[shiftIdx.value] || '—', shift: SHIFTS[shiftIdx.value].name }))
+
+const todayShifts = computed(() => SHIFTS.map((s, i) => ({ ...s, names: state.piketRows[todayIdx.value]?.shifts[i] || '—', now: i === shiftIdx.value })))
 
 // announcements
 async function saveHeroImages(images) {
@@ -1069,7 +1071,7 @@ const letters = computed(() => LETTERS.map(([t, m]) => ({ title: t, meta: m, dl:
 
 // aset
 const asetFilters = computed(() => ['Semua', 'Gedung', 'Fasilitas', 'Peralatan'].map(l => ({ label: l, ...chip(state.af === l), pick: () => { state.af = l } })))
-const asetList = computed(() => content.assetsList.value.filter(a => state.af === 'Semua' || a.kategori === state.af).map(a => ({ ...a, bg: a.kondisi === 'Baik' ? '#DDF1E4' : '#FEEBDD', fg: a.kondisi === 'Baik' ? '#0A5C2C' : '#B4460F' })))
+const asetList = computed(() => content.assetsList.value.filter(a => state.af === 'Semua' || a.kategori === state.af).map(a => ({ ...a, bg: a.kondisi === 'Baik' ? 'var(--bg-ddf1e4)' : 'var(--bg-feebdd)', fg: a.kondisi === 'Baik' ? 'var(--fg-0a5c2c)' : 'var(--fg-b4460f)' })))
 
 // sosial
 const sosialFilters = computed(() => ['Semua', 'Tukang', 'Sekolah', 'Kesehatan', 'Kuliner'].map(l => ({ label: l, ...chip(state.sf === l), pick: () => { state.sf = l } })))
@@ -1127,7 +1129,7 @@ const admComplaints = computed(() => state.complaints.filter(c => state.cf === '
 const ann = computed(() => state.ann)
 function setAnnTitle(e) { state.ann = { ...state.ann, title: e.target.value } }
 function setAnnBody(e) { state.ann = { ...state.ann, body: e.target.value } }
-const audOpts = computed(() => [['publik', 'Publik', 'public', 'Tampil di beranda umum'], ['warga', 'Khusus Warga', 'lock', 'Hanya setelah masuk']].map(([k, l, i, sub]) => ({ label: l, icon: i, sub, bd: state.ann.aud === k ? '#A84503' : '#EFE6DA', pick: () => { state.ann = { ...state.ann, aud: k } } })))
+const audOpts = computed(() => [['publik', 'Publik', 'public', 'Tampil di beranda umum'], ['warga', 'Khusus Warga', 'lock', 'Hanya setelah masuk']].map(([k, l, i, sub]) => ({ label: l, icon: i, sub, bd: state.ann.aud === k ? '#a84503' : 'var(--bd-efe6da)', pick: () => { state.ann = { ...state.ann, aud: k } } })))
 const canAnn = computed(() => !!(state.ann.title.trim() && state.ann.body.trim()))
 const annBtnBg = computed(() => canAnn.value ? '#A84503' : '#D9C7B2')
 function publishAnn() {
@@ -1286,7 +1288,7 @@ const iplList = computed(() => {
         nama: r.nama === '—' ? 'Belum diketahui' : r.nama,
         statusRumah: (ST[r.status] || ST.Kosong)[0], rateFmt: rp(iplRate(r.status)),
         note: 'Terbayar ' + iplPaidOf(r.id, state.iplPY).length + ' bulan di ' + state.iplPY,
-        status: paid ? 'Lunas' : 'Belum Bayar', bg: paid ? '#DDF1E4' : '#FDE9DC', fg: paid ? '#0A5C2C' : '#9A3412',
+        status: paid ? 'Lunas' : 'Belum Bayar', bg: paid ? 'var(--bg-ddf1e4)' : 'var(--bg-fde9dc)', fg: paid ? 'var(--fg-0a5c2c)' : 'var(--fg-9a3412)',
         open: () => iplOpen(r)
       }
     })
@@ -1849,7 +1851,7 @@ export function usePortal() {
     iplReady, outstanding, outstandingFmt, outstandingNote, iplStatus, iplRows, iplFeeFmt, iplYearTabs, iplViewYear, iplPaidCount,
     openPay, closePay, payOpen, paySuccess, payForm, payMonths, payKoridorOpts, payAccount, copyAccount, payYear, payYearTabs, paySelectedNote, canPayYear, selectPayYear, payTotalFmt, payBtnBg, confirmPay,
     // beranda
-    heroImages, heroImageUploading, uploadHeroImage, removeHeroImage, MAX_HERO_IMAGES,
+    todayShifts, heroImages, heroImageUploading, uploadHeroImage, removeHeroImage, MAX_HERO_IMAGES,
     upcomingTop, pastEvents: pastEvents, onDuty, publicAnnouncements, wargaAnnouncements, admAnnouncements,
     // warga
     wargaStats, q, setQ, wargaList, wargaEmpty, wargaFilters, koridorFilters, wargaSortOpts, wargaSummary, addWarga,

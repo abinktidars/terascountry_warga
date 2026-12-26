@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { usePortal } from '../composables/usePortal'
 import logoTc from '../assets/logo-tc.png'
 import PayModal from './PayModal.vue'
@@ -13,6 +13,8 @@ const {
   bottomNav, drawerOpen, closeDrawer, stop
 } = usePortal()
 
+// halaman warga tampil seperti situs komunitas: tanpa sidebar, navigasi di atas. Pengurus tetap pakai sidebar (kecuali Beranda).
+const isSite = computed(() => state.page === 'beranda' || !isAdmin.value)
 const collapsed = ref(false)
 try { collapsed.value = localStorage.getItem('sidebarCollapsed') === '1' } catch {}
 watch(collapsed, (v) => {
@@ -27,12 +29,18 @@ function toggleGroup(title) {
   closed.value = closed.value.includes(title) ? closed.value.filter(t => t !== title) : [...closed.value, title]
   try { localStorage.setItem('navGroupsClosed', JSON.stringify(closed.value)) } catch {}
 }
+const theme = ref(document.documentElement.dataset.theme || 'light')
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = theme.value
+  try { localStorage.setItem('theme', theme.value) } catch {}
+}
 const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0), 0)
 </script>
 
 <template>
-  <div class="shell">
-    <aside v-if="isDesktop" class="sidebar" :class="{ collapsed }">
+  <div class="shell" :class="{ site: isSite }">
+    <aside v-if="isDesktop && !isSite" class="sidebar" :class="{ collapsed }">
       <div class="brand">
         <img :src="logoTc" alt="Teras Country Warga" class="brand-logo" />
         <div class="brand-text">
@@ -75,15 +83,24 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
 
     <div class="content-col">
       <header class="header">
-        <button v-if="isDesktop" class="header-icon-btn" :aria-label="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'" :title="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'" @click="collapsed = !collapsed">
+        <button v-if="isDesktop && !isSite" class="header-icon-btn" :aria-label="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'" :title="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'" @click="collapsed = !collapsed">
           <span class="icon">{{ collapsed ? 'menu' : 'menu_open' }}</span>
         </button>
-        <img v-if="isCompact" :src="logoTc" alt="Teras Country Warga" class="header-logo" />
-        <div class="header-title">
+        <img v-if="isCompact || isSite" :src="logoTc" alt="Teras Country Warga" class="header-logo" />
+        <div v-if="isSite" class="header-title">
+          <button class="header-home" title="Ke Beranda" @click="go('beranda')">Teras Country</button>
+        </div>
+        <div v-else class="header-title">
           <span class="header-crumb">{{ crumb }}</span>
           <span class="header-page">{{ pageTitle }}</span>
         </div>
+        <nav v-if="isSite && isDesktop" class="top-nav" aria-label="Menu utama">
+          <button v-for="b in bottomNav.filter(x => x.label !== 'Masuk')" :key="b.label" class="top-link" :class="{ on: b.bg !== 'transparent' }" @click="b.go">{{ b.label }}</button>
+        </nav>
         <span v-if="isAdmin" class="header-badge">Pengurus</span>
+        <button class="header-icon-btn" :aria-label="theme === 'dark' ? 'Pakai mode terang' : 'Pakai mode gelap'" @click="toggleTheme">
+          <span class="icon">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+        </button>
         <button v-if="isPublic" class="header-login" @click="openLogin">
           <span class="icon">login</span>Masuk
         </button>
@@ -91,7 +108,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
           <span class="icon">notifications</span>
           <span class="notif-dot"></span>
         </button>
-        <button v-if="isCompact" class="header-icon-btn" @click="openDrawer">
+        <button v-if="isCompact || (isSite && isPublic)" class="header-icon-btn" aria-label="Menu" @click="openDrawer">
           <span class="icon">menu</span>
         </button>
       </header>
@@ -107,6 +124,10 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
       </div>
 
       <main class="main">
+        <div v-if="isSite && state.page !== 'beranda'" class="page-head">
+          <button class="back-btn" @click="go('beranda')"><span class="icon">arrow_back</span>Beranda</button>
+          <h1 class="page-title">{{ pageTitle }}</h1>
+        </div>
         <router-view />
       </main>
     </div>
@@ -177,8 +198,8 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  background: #FFFFFF;
-  border-right: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border-right: 1px solid var(--bd-efe6da);
   padding: 24px 16px;
   display: flex;
   flex-direction: column;
@@ -220,7 +241,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
 }
 .brand-sub {
   font-size: 12px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .nav {
   display: flex;
@@ -247,10 +268,10 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #A8927D;
+  color: var(--fg-a8927d);
   text-transform: uppercase;
 }
-.nav-group-title:hover { background: #F7EFE5; }
+.nav-group-title:hover { background: var(--bg-f7efe5); }
 .nav-group-title .icon { font-size: 18px; line-height: 1; }
 .nav-item {
   display: flex;
@@ -264,17 +285,17 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   text-align: left;
   width: 100%;
 }
-.nav-item:hover { background: #F7EFE5; }
+.nav-item:hover { background: var(--bg-f7efe5); }
 .nav-item .icon { font-size: 20px; line-height: 1; }
 .nav-label { flex: 1; }
-.nav-lock { font-size: 16px; color: #B8A693; }
+.nav-lock { font-size: 16px; color: var(--fg-b8a693); }
 .nav-soon {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
-  background: #EFE8E0;
-  color: #6B5848;
+  background: var(--bg-efe8e0);
+  color: var(--fg-6b5848);
 }
 .nav-badge {
   font-size: 11px;
@@ -290,13 +311,13 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   margin-top: auto;
   padding: 16px;
   border-radius: 14px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 .cta-title { font-size: 13px; font-weight: 700; }
-.cta-desc { font-size: 12px; color: #6B5848; line-height: 1.5; }
+.cta-desc { font-size: 12px; color: var(--fg-6b5848); line-height: 1.5; }
 .cta-btn {
   padding: 10px;
   border: 0;
@@ -311,7 +332,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   margin-top: auto;
   padding: 12px;
   border-radius: 14px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -351,7 +372,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   min-width: 0;
 }
 .user-name { font-size: 13px; font-weight: 700; }
-.user-sub { font-size: 12px; color: #8A7563; }
+.user-sub { font-size: 12px; color: var(--fg-8a7563); }
 .user-logout {
   width: 32px;
   height: 32px;
@@ -359,10 +380,10 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   border-radius: 8px;
   background: none;
   cursor: pointer;
-  color: #8A7563;
+  color: var(--fg-8a7563);
   font-size: 20px;
 }
-.user-logout:hover { background: #EFE3D4; }
+.user-logout:hover { background: var(--bg-efe3d4); }
 
 .content-col {
   flex: 1;
@@ -374,9 +395,9 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 246, 240, 0.92);
+  background: var(--header-bg);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid #EFE6DA;
+  border-bottom: 1px solid var(--bd-efe6da);
   padding: 14px 20px;
   display: flex;
   align-items: center;
@@ -394,14 +415,14 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   flex-direction: column;
   line-height: 1.25;
 }
-.header-crumb { font-size: 12px; color: #8A7563; }
+.header-crumb { font-size: 12px; color: var(--fg-8a7563); }
 .header-page { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .header-badge {
   font-size: 12px;
   font-weight: 700;
   padding: 6px 10px;
   border-radius: 999px;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
 }
 .header-login {
@@ -423,13 +444,13 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  border: 1px solid #EFE6DA;
-  background: #fff;
+  border: 1px solid var(--bd-efe6da);
+  background: var(--bg-ffffff);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .header-icon-btn .icon { font-size: 22px; }
 .notif-dot {
@@ -440,7 +461,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   height: 8px;
   border-radius: 50%;
   background: #F7702E;
-  border: 2px solid #fff;
+  border: 2px solid var(--bd-ffffff);
 }
 
 .notif-dropdown {
@@ -449,8 +470,8 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   right: 16px;
   z-index: 40;
   width: min(340px, calc(100vw - 32px));
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   box-shadow: 0 12px 40px rgba(42, 29, 20, 0.12);
   padding: 8px;
@@ -461,16 +482,16 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   padding: 12px;
   border-radius: 10px;
 }
-.notif-icon { font-size: 20px; color: #A84503; }
+.notif-icon { font-size: 20px; color: var(--fg-a84503); }
 .notif-item.link { cursor: pointer; }
-.notif-item.link:hover { background: #FAF6F0; }
+.notif-item.link:hover { background: var(--bg-faf6f0); }
 .notif-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 .notif-msg { font-size: 13px; font-weight: 600; text-wrap: pretty; }
-.notif-time { font-size: 12px; color: #8A7563; }
+.notif-time { font-size: 12px; color: var(--fg-8a7563); }
 
 .main {
   flex: 1;
@@ -489,8 +510,8 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   right: 12px;
   bottom: 12px;
   z-index: 30;
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   box-shadow: 0 8px 30px rgba(42, 29, 20, 0.12);
   display: grid;
@@ -522,7 +543,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
 .drawer {
   width: min(320px, 86vw);
   height: 100%;
-  background: #fff;
+  background: var(--bg-ffffff);
   padding: 20px 16px;
   overflow-y: auto;
   display: flex;
@@ -551,10 +572,10 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   height: 40px;
   border: 0;
   border-radius: 12px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   cursor: pointer;
   font-size: 20px;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .drawer-nav-item {
   padding: 12px;
@@ -576,7 +597,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   margin-top: auto;
   padding: 12px;
   border-radius: 14px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -585,10 +606,29 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   padding: 8px 12px;
   border: 0;
   border-radius: 10px;
-  background: #fff;
+  background: var(--bg-ffffff);
   cursor: pointer;
-  color: #9A3412;
+  color: var(--fg-9a3412);
   font-size: 13px;
   font-weight: 700;
+}
+.site .header-title { flex: 1; }
+.top-nav { display: flex; gap: 4px; margin-right: 8px; }
+.top-link { padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: var(--fg-5e4b3c); font-size: 14px; font-weight: 700; cursor: pointer; }
+.top-link:hover { background: var(--bg-f7efe5); }
+.top-link.on { color: var(--fg-a84503); }
+.site .header { padding-inline: max(20px, calc((100% - 1080px) / 2)); }
+.site .main { max-width: 1120px; }
+.header-home { border: 0; padding: 0; background: none; color: var(--fg-2a1d14); font-size: 18px; font-weight: 800; text-align: left; cursor: pointer; }
+.page-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.back-btn { display: flex; align-items: center; gap: 4px; min-height: 32px; border: 0; padding: 0; background: none; color: var(--fg-a84503); font-size: 13px; font-weight: 700; cursor: pointer; }
+.back-btn .icon { font-size: 18px; }
+.page-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 599px) {
+  /* bawah tetap longgar agar konten tidak tertutup menu bawah */
+  .main, .site .main { padding: 16px 16px 96px; }
+}
+@media (max-width: 599px) {
+  .header-login { display: none; }
 }
 </style>

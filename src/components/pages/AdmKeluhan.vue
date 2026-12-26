@@ -45,8 +45,8 @@ const { cFilters, admComplaints } = usePortal()
   gap: 12px;
 }
 .complaint-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -59,7 +59,7 @@ const { cFilters, admComplaints } = usePortal()
   gap: 12px;
   align-items: center;
 }
-.complaint-id { font-size: 12px; font-weight: 700; color: #A84503; }
+.complaint-id { font-size: 12px; font-weight: 700; color: var(--fg-a84503); }
 .complaint-status {
   font-size: 12px;
   font-weight: 700;
@@ -72,7 +72,7 @@ const { cFilters, admComplaints } = usePortal()
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .act-btn {
   margin-top: 4px;

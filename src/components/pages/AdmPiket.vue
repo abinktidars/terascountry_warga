@@ -110,8 +110,8 @@ function removeGuard(guard) {
 
 <style scoped>
 .schedule-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
   display: flex;
@@ -127,7 +127,7 @@ function removeGuard(guard) {
 }
 .schedule-copy { display: flex; flex-direction: column; gap: 4px; }
 .section-title { font-size: 16px; font-weight: 800; }
-.schedule-hint { font-size: 13px; color: #8A7563; }
+.schedule-hint { font-size: 13px; color: var(--fg-8a7563); }
 .guard-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
@@ -143,7 +143,7 @@ function removeGuard(guard) {
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -154,10 +154,10 @@ function removeGuard(guard) {
 .cancel-btn {
   min-height: 42px;
   padding: 0 14px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 10px;
-  background: #fff;
-  color: #5E4B3C;
+  background: var(--bg-ffffff);
+  color: var(--fg-5e4b3c);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -173,10 +173,10 @@ function removeGuard(guard) {
   width: 100%;
   min-width: 110px;
   padding: 10px 12px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 8px;
-  background: #FAF6F0;
-  color: #2A1D14;
+  background: var(--bg-faf6f0);
+  color: var(--fg-2a1d14);
   font: inherit;
 }
 .guard-list { display: flex; flex-direction: column; }
@@ -185,23 +185,23 @@ function removeGuard(guard) {
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
 .guard-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
 .guard-name { font-size: 14px; font-weight: 700; }
-.guard-phone, .empty { font-size: 12px; color: #8A7563; }
+.guard-phone, .empty { font-size: 12px; color: var(--fg-8a7563); }
 .row-actions { display: flex; gap: 8px; }
 .row-btn {
   width: 36px;
   height: 36px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 10px;
-  background: #fff;
-  color: #5E4B3C;
+  background: var(--bg-ffffff);
+  color: var(--fg-5e4b3c);
   font-size: 18px;
   cursor: pointer;
 }
-.row-btn:hover { background: #F7EFE5; }
+.row-btn:hover { background: var(--bg-f7efe5); }
 .empty { padding: 20px 0; text-align: center; }
 .table-scroll { overflow-x: auto; }
 .schedule-table {
@@ -212,9 +212,9 @@ function removeGuard(guard) {
 }
 .schedule-table th, .schedule-table td {
   padding: 8px;
-  border-bottom: 1px solid #F3ECE2;
+  border-bottom: 1px solid var(--bd-f3ece2);
   text-align: left;
 }
-.schedule-table th { color: #8A7563; font-weight: 700; }
-.schedule-table tbody th { color: #2A1D14; }
+.schedule-table th { color: var(--fg-8a7563); font-weight: 700; }
+.schedule-table tbody th { color: var(--fg-2a1d14); }
 </style>

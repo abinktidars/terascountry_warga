@@ -22,6 +22,6 @@ onUnmounted(() => teardownApp())
 <style scoped>
 .root {
   min-height: 100vh;
-  background: #FAF6F0;
+  background: var(--bg-faf6f0);
 }
 </style>

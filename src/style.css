@@ -4,8 +4,8 @@
 
 html, body {
   margin: 0;
-  background: #FAF6F0;
-  color: #2A1D14;
+  background: var(--bg-faf6f0);
+  color: var(--fg-2a1d14);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -15,12 +15,12 @@ html, body {
 }
 
 a {
-  color: #A84503;
+  color: var(--fg-a84503);
   text-decoration: none;
 }
 
 a:hover {
-  color: #7A3102;
+  color: var(--fg-7a3102);
   text-decoration: underline;
 }
 
@@ -47,4 +47,146 @@ input, select, textarea, button {
 
 button {
   font-family: inherit;
+}
+
+/* sudut kartu beranda */
+:root { --card-radius: 16px; }
+@media (max-width: 599px) { :root { --card-radius: 12px; } }
+
+/* tema terang (default) & gelap — diganti lewat tombol di header */
+:root {
+  color-scheme: light;
+  --header-bg: rgba(250, 246, 240, 0.92);
+  --bd-2a1d14: #2a1d14;
+  --bd-bfe3cb: #bfe3cb;
+  --bd-cdebd7: #cdebd7;
+  --bd-d9c7b2: #d9c7b2;
+  --bd-d9cbb8: #d9cbb8;
+  --bd-ddf1e4: #ddf1e4;
+  --bd-e4eaff: #e4eaff;
+  --bd-e5d9c9: #e5d9c9;
+  --bd-e6d9c8: #e6d9c8;
+  --bd-efe6da: #efe6da;
+  --bd-f0dda8: #f0dda8;
+  --bd-f0dfae: #f0dfae;
+  --bd-f1e9de: #f1e9de;
+  --bd-f3c7b3: #f3c7b3;
+  --bd-f3d9a4: #f3d9a4;
+  --bd-f3ece2: #f3ece2;
+  --bd-f9d9c4: #f9d9c4;
+  --bd-ffffff: #ffffff;
+  --bg-2a1d14: #2a1d14;
+  --bg-c8e8d2: #c8e8d2;
+  --bg-d4ddf8: #d4ddf8;
+  --bg-ddf1e4: #ddf1e4;
+  --bg-e4eaff: #e4eaff;
+  --bg-e6ddd0: #e6ddd0;
+  --bg-eaf6ee: #eaf6ee;
+  --bg-ede3d6: #ede3d6;
+  --bg-eef8f1: #eef8f1;
+  --bg-efe3d4: #efe3d4;
+  --bg-efe6da: #efe6da;
+  --bg-efe8e0: #efe8e0;
+  --bg-f0e7db: #f0e7db;
+  --bg-f1faf4: #f1faf4;
+  --bg-f3ece2: #f3ece2;
+  --bg-f7efe5: #f7efe5;
+  --bg-faf6f0: #faf6f0;
+  --bg-fde9dc: #fde9dc;
+  --bg-feebdd: #feebdd;
+  --bg-fff3d6: #fff3d6;
+  --bg-fff3dc: #fff3dc;
+  --bg-fff5ee: #fff5ee;
+  --bg-fff9ea: #fff9ea;
+  --bg-ffffff: #ffffff;
+  --fg-0a5c2c: #0a5c2c;
+  --fg-0a7c3a: #0a7c3a;
+  --fg-22357a: #22357a;
+  --fg-2a1d14: #2a1d14;
+  --fg-3554d1: #3554d1;
+  --fg-4a3828: #4a3828;
+  --fg-5e4b3c: #5e4b3c;
+  --fg-6b4a00: #6b4a00;
+  --fg-6b5848: #6b5848;
+  --fg-7048d6: #7048d6;
+  --fg-7a3102: #7a3102;
+  --fg-8a5a00: #8a5a00;
+  --fg-8a7563: #8a7563;
+  --fg-9a3412: #9a3412;
+  --fg-9a3a0c: #9a3a0c;
+  --fg-a84503: #a84503;
+  --fg-a8927d: #a8927d;
+  --fg-a8998a: #a8998a;
+  --fg-b4460f: #b4460f;
+  --fg-b8a693: #b8a693;
+  --fg-c2500f: #c2500f;
+  --fg-f7702e: #f7702e;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --header-bg: rgba(22, 16, 12, 0.92);
+  --bd-2a1d14: #8a6a52;
+  --bd-bfe3cb: #2e4c38;
+  --bd-cdebd7: #2e4c38;
+  --bd-d9c7b2: #4c3e2e;
+  --bd-d9cbb8: #4c402e;
+  --bd-ddf1e4: #2e4c39;
+  --bd-e4eaff: #2e354c;
+  --bd-e5d9c9: #4c3f2e;
+  --bd-e6d9c8: #4c3f2e;
+  --bd-efe6da: #4c3f2e;
+  --bd-f0dda8: #4c442e;
+  --bd-f0dfae: #4c452e;
+  --bd-f1e9de: #4c402e;
+  --bd-f3c7b3: #4c372e;
+  --bd-f3d9a4: #4c422e;
+  --bd-f3ece2: #4c402e;
+  --bd-f9d9c4: #4c3a2e;
+  --bd-ffffff: #3d3d3d;
+  --bg-2a1d14: #3a2a1e;
+  --bg-c8e8d2: #1c3b26;
+  --bg-d4ddf8: #1c243b;
+  --bg-ddf1e4: #1c3b27;
+  --bg-e4eaff: #1c233b;
+  --bg-e6ddd0: #392e1e;
+  --bg-eaf6ee: #1c3b26;
+  --bg-ede3d6: #3b2d1c;
+  --bg-eef8f1: #1c3b25;
+  --bg-efe3d4: #3b2d1c;
+  --bg-efe6da: #3b2e1c;
+  --bg-efe8e0: #392c1e;
+  --bg-f0e7db: #3b2e1c;
+  --bg-f1faf4: #1c3b26;
+  --bg-f3ece2: #3b2e1c;
+  --bg-f7efe5: #3b2d1c;
+  --bg-faf6f0: #16100c;
+  --bg-fde9dc: #3b281c;
+  --bg-feebdd: #3b291c;
+  --bg-fff3d6: #3b321c;
+  --bg-fff3dc: #3b301c;
+  --bg-fff5ee: #3b291c;
+  --bg-fff9ea: #3b321c;
+  --bg-ffffff: #221a14;
+  --fg-0a5c2c: #6cefa2;
+  --fg-0a7c3a: #6cefa3;
+  --fg-22357a: #7f93db;
+  --fg-2a1d14: #f0eae6;
+  --fg-3554d1: #7a8ee1;
+  --fg-4a3828: #cdbcac;
+  --fg-5e4b3c: #cbbbae;
+  --fg-6b4a00: #efc66c;
+  --fg-6b5848: #cabcb0;
+  --fg-7048d6: #977ae1;
+  --fg-7a3102: #ef9f6c;
+  --fg-8a5a00: #efc16c;
+  --fg-8a7563: #b7a79a;
+  --fg-9a3412: #ee8d6d;
+  --fg-9a3a0c: #ef966c;
+  --fg-a84503: #efa06c;
+  --fg-a8927d: #b9a897;
+  --fg-a8998a: #b5a89c;
+  --fg-b4460f: #ef986c;
+  --fg-b8a693: #baa996;
+  --fg-c2500f: #ef9c6c;
+  --fg-f7702e: #ef976c;
 }

@@ -48,8 +48,8 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
   align-items: start;
 }
 .form-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
   display: flex;
@@ -86,22 +86,22 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
 }
 .field input, .field textarea {
   padding: 12px 14px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 12px;
-  background: #FAF6F0;
+  background: var(--bg-faf6f0);
   font-size: 14px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
   resize: vertical;
 }
 .photo-box {
-  border: 1.5px dashed #D9C7B2;
+  border: 1.5px dashed var(--bd-d9c7b2);
   border-radius: 12px;
   padding: 16px;
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
   font-size: 13px;
 }
 .photo-box .icon { font-size: 22px; }
@@ -116,8 +116,8 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
 }
 
 .list-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 8px 20px 12px;
 }
@@ -127,7 +127,7 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
   flex-direction: column;
   gap: 6px;
   padding: 14px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
 .complaint-head {
   display: flex;
@@ -135,7 +135,7 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
   gap: 12px;
   align-items: center;
 }
-.complaint-meta { font-size: 12px; color: #8A7563; }
+.complaint-meta { font-size: 12px; color: var(--fg-8a7563); }
 .complaint-status {
   font-size: 12px;
   font-weight: 700;
@@ -144,5 +144,5 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
   white-space: nowrap;
 }
 .complaint-desc { font-size: 14px; font-weight: 600; text-wrap: pretty; }
-.complaint-lokasi { font-size: 12px; color: #8A7563; }
+.complaint-lokasi { font-size: 12px; color: var(--fg-8a7563); }
 </style>

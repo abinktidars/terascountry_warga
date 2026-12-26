@@ -127,7 +127,7 @@ const {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-ffffff);
 }
 .side-brand {
   font-weight: 800;
@@ -178,7 +178,7 @@ const {
   border: 0;
   background: none;
   padding: 0;
-  color: #6B5848;
+  color: var(--fg-6b5848);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -202,14 +202,14 @@ const {
 }
 .subtitle {
   font-size: 14px;
-  color: #6B5848;
+  color: var(--fg-6b5848);
   line-height: 1.5;
 }
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 4px;
-  background: #F0E7DB;
+  background: var(--bg-f0e7db);
   border-radius: 12px;
 }
 .tab {
@@ -234,19 +234,19 @@ const {
 }
 .field input {
   padding: 13px 14px;
-  border: 1px solid #E5D9C9;
+  border: 1px solid var(--bd-e5d9c9);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bg-ffffff);
   font-size: 15px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .pw-wrap {
   display: flex;
   align-items: center;
-  border: 1px solid #E5D9C9;
+  border: 1px solid var(--bd-e5d9c9);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bg-ffffff);
   padding-right: 6px;
 }
 .pw-input {
@@ -257,7 +257,7 @@ const {
   background: none;
   font-size: 15px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .pw-toggle {
   width: 36px;
@@ -266,7 +266,7 @@ const {
   border-radius: 8px;
   background: none;
   cursor: pointer;
-  color: #8A7563;
+  color: var(--fg-8a7563);
   font-size: 20px;
 }
 .row-between {
@@ -281,7 +281,7 @@ const {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   cursor: pointer;
 }
 .remember input {
@@ -299,8 +299,8 @@ const {
   align-items: center;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #FDE9DC;
-  color: #9A3412;
+  background: var(--bg-fde9dc);
+  color: var(--fg-9a3412);
   font-size: 13px;
   font-weight: 600;
 }
@@ -322,43 +322,43 @@ const {
   justify-content: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid #DDF1E4;
+  border: 1px solid var(--bd-ddf1e4);
   border-radius: 12px;
-  background: #DDF1E4;
-  color: #0A5C2C;
+  background: var(--bg-ddf1e4);
+  color: var(--fg-0a5c2c);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
-.btn-demo-login:hover { background: #C8E8D2; }
+.btn-demo-login:hover { background: var(--bg-c8e8d2); }
 .btn-demo-warga {
-  border-color: #E4EAFF;
-  background: #E4EAFF;
-  color: #22357A;
+  border-color: var(--bd-e4eaff);
+  background: var(--bg-e4eaff);
+  color: var(--fg-22357a);
 }
-.btn-demo-warga:hover { background: #D4DDF8; }
+.btn-demo-warga:hover { background: var(--bg-d4ddf8); }
 .btn-demo {
   padding: 12px;
-  border: 1px dashed #D9C7B2;
+  border: 1px dashed var(--bd-d9c7b2);
   border-radius: 12px;
   background: none;
-  color: #6B5848;
+  color: var(--fg-6b5848);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.field select { padding: 13px 14px; border: 1px solid #E5D9C9; border-radius: 12px; background: #fff; font-size: 15px; color: #2A1D14; outline: none; }
-.ok-box { display: flex; gap: 8px; padding: 12px; border-radius: 10px; background: #DDF1E4; color: #0A5C2C; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.field select { padding: 13px 14px; border: 1px solid var(--bd-e5d9c9); border-radius: 12px; background: var(--bg-ffffff); font-size: 15px; color: var(--fg-2a1d14); outline: none; }
+.ok-box { display: flex; gap: 8px; padding: 12px; border-radius: 10px; background: var(--bg-ddf1e4); color: var(--fg-0a5c2c); font-size: 13px; font-weight: 600; line-height: 1.5; }
 .btn-primary:disabled { opacity: .6; cursor: progress; }
 .help-box {
   padding: 14px 16px;
   border-radius: 12px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   font-size: 13px;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   line-height: 1.6;
   text-wrap: pretty;
 }
-.help-box strong { color: #2A1D14; }
+.help-box strong { color: var(--fg-2a1d14); }
 </style>

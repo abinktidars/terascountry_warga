@@ -32,7 +32,7 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
 
 <style scoped>
 .due-card {
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   border-radius: 20px;
   padding: 24px 20px;
@@ -55,8 +55,8 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
   cursor: pointer;
 }
 .history-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
 }
@@ -64,31 +64,31 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
 .year-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .year-tab {
   min-height: 38px;
-  border: 1.5px solid #EFE6DA;
+  border: 1.5px solid var(--bd-efe6da);
   border-radius: 12px;
-  background: #fff;
-  color: #2A1D14;
+  background: var(--bg-ffffff);
+  color: var(--fg-2a1d14);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
-.history-sum { margin: 12px 0; font-size: 13px; color: #5E4B3C; }
+.year-tab.on { background: var(--bg-2a1d14); border-color: var(--bd-2a1d14); color: #fff; }
+.history-sum { margin: 12px 0; font-size: 13px; color: var(--fg-5e4b3c); }
 .history-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 14px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
 .history-icon { font-size: 22px; }
-.history-icon.paid { color: #0A7C3A; }
-.history-icon.wait { color: #8A5A00; }
-.history-icon.late { color: #B4460F; }
-.history-icon.next { color: #8A7563; }
+.history-icon.paid { color: var(--fg-0a7c3a); }
+.history-icon.wait { color: var(--fg-8a5a00); }
+.history-icon.late { color: var(--fg-b4460f); }
+.history-icon.next { color: var(--fg-8a7563); }
 .history-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .history-month { font-size: 14px; font-weight: 700; }
-.history-note { font-size: 12px; color: #6B5848; }
+.history-note { font-size: 12px; color: var(--fg-6b5848); }
 .history-status {
   font-size: 12px;
   font-weight: 700;
@@ -96,8 +96,8 @@ const { iplReady, outstanding, outstandingFmt, outstandingNote, openPay, iplFeeF
   border-radius: 999px;
   text-align: center;
 }
-.history-status.paid { background: #DDF1E4; color: #0A5C2C; }
-.history-status.wait { background: #FFF3D6; color: #8A5A00; }
-.history-status.late { background: #FEEBDD; color: #9A3A0C; }
-.history-status.next { background: #F3ECE2; color: #6B5848; }
+.history-status.paid { background: var(--bg-ddf1e4); color: var(--fg-0a5c2c); }
+.history-status.wait { background: var(--bg-fff3d6); color: var(--fg-8a5a00); }
+.history-status.late { background: var(--bg-feebdd); color: var(--fg-9a3a0c); }
+.history-status.next { background: var(--bg-f3ece2); color: var(--fg-6b5848); }
 </style>

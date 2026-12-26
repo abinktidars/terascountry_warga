@@ -1,10 +1,12 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
+import MenuGrid from '../MenuGrid.vue'
 
 const {
   greeting, user, iplReady, outstanding, iplStatus, outstandingFmt, outstandingNote, openPay, goIpl,
-  services, wargaAnnouncements, goKegiatan, upcomingTop, onDuty, heroImages
+  services, wargaAnnouncements, goKegiatan, upcomingTop, todayShifts, heroImages, go, pgInti, sosialList, asetList
 } = usePortal()
+
 </script>
 
 <template>
@@ -37,14 +39,7 @@ const {
 
   <section class="block">
     <h2 class="section-title">Menu</h2>
-    <div class="services-grid">
-      <button v-for="s in services" :key="s.label" class="service" @click="s.go">
-        <span class="service-icon" :style="{ background: s.tint, color: s.color }">
-          <span class="icon">{{ s.icon }}</span>
-        </span>
-        <span class="service-label">{{ s.label }}</span>
-      </button>
-    </div>
+    <MenuGrid :services="services" />
   </section>
 
   <section class="bottom-grid">
@@ -80,14 +75,70 @@ const {
           </div>
         </div>
       </div>
-      <div class="card duty">
-        <span class="duty-icon icon">shield_person</span>
-        <div class="duty-info">
-          <span class="duty-title">Security bertugas · Shift {{ onDuty.shift }}</span>
-          <span class="duty-names">{{ onDuty.names }}</span>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="card-head">
+      <h2 class="section-title">Jadwal Security Hari Ini</h2>
+      <button class="link-btn" @click="go('piket')">Lihat jadwal</button>
+    </div>
+    <div class="tiles two">
+      <div v-for="t in todayShifts" :key="t.name" class="tile row">
+        <span class="tile-icon icon" :style="{ background: t.tint, color: t.color }">{{ t.icon }}</span>
+        <div class="tile-text">
+          <span class="tile-sub">Shift {{ t.name }} · {{ t.hours }}<b v-if="t.now" class="now"> · Sedang bertugas</b></span>
+          <span class="tile-title">{{ t.names }}</span>
         </div>
-        <a href="tel:081200000000" class="duty-call"><span class="icon">call</span>Hubungi Pos</a>
       </div>
+    </div>
+    <a href="tel:081200000000" class="duty-call"><span class="icon">call</span>Hubungi Pos</a>
+  </section>
+
+  <section v-if="pgInti.length" class="block">
+    <div class="card-head">
+      <h2 class="section-title">Struktur Paguyuban</h2>
+      <button class="link-btn" @click="go('paguyuban')">Lihat semua</button>
+    </div>
+    <div class="tiles">
+      <div v-for="p in pgInti.slice(0, 3)" :key="p.id" class="tile row">
+        <span class="avatar" :style="{ background: p.tint, color: p.color }">{{ p.ini }}</span>
+        <div class="tile-text">
+          <span class="tile-title">{{ p.nama }}</span>
+          <span class="tile-sub">{{ p.jabatan }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section v-if="sosialList.length" class="block">
+    <div class="card-head">
+      <h2 class="section-title">Info Sosial</h2>
+      <button class="link-btn" @click="go('sosial')">Lihat semua</button>
+    </div>
+    <div class="tiles">
+      <button v-for="x in sosialList.slice(0, 3)" :key="x.nama" class="tile" @click="go('sosial')">
+        <span class="tile-tag">{{ x.cat }}</span>
+        <span class="tile-title">{{ x.nama }}</span>
+        <span class="tile-sub clamp">{{ x.desc }}</span>
+      </button>
+    </div>
+  </section>
+
+  <section v-if="asetList.length" class="block">
+    <div class="card-head">
+      <h2 class="section-title">Aset Komplek</h2>
+      <button class="link-btn" @click="go('aset')">Lihat semua</button>
+    </div>
+    <div class="tiles">
+      <button v-for="a in asetList.slice(0, 3)" :key="a.nama" class="tile row" @click="go('aset')">
+        <span class="tile-icon icon">{{ a.icon }}</span>
+        <div class="tile-text">
+          <span class="tile-title">{{ a.nama }}</span>
+          <span class="tile-sub">{{ a.jml }} · {{ a.lokasi }}</span>
+        </div>
+        <span class="tile-tag" :style="{ background: a.bg, color: a.fg }">{{ a.kondisi }}</span>
+      </button>
     </div>
   </section>
 </template>
@@ -96,7 +147,7 @@ const {
 .hero {
   position: relative;
   height: clamp(200px, 32vw, 300px);
-  border-radius: 24px;
+  border-radius: var(--card-radius);
   overflow: hidden;
   background: linear-gradient(135deg, #C2500F, #7A3102);
   color: #fff;
@@ -136,12 +187,12 @@ const {
   justify-content: space-between;
   gap: 16px;
   padding: 20px;
-  border-radius: 20px;
-  border: 1px solid #EFE6DA;
-  background: #fff;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--bd-efe6da);
+  background: var(--bg-ffffff);
 }
-.ipl-card.ok { background: #F1FAF4; border-color: #CDEBD7; }
-.ipl-card.due { background: #FFF5EE; border-color: #F9D9C4; }
+.ipl-card.ok { background: var(--bg-f1faf4); border-color: var(--bd-cdebd7); }
+.ipl-card.due { background: var(--bg-fff5ee); border-color: var(--bd-f9d9c4); }
 .ipl-main { display: flex; gap: 14px; align-items: flex-start; flex: 1; min-width: 220px; }
 .ipl-badge {
   width: 44px;
@@ -151,67 +202,61 @@ const {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-ffffff);
   font-size: 24px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
-.ok .ipl-badge { color: #0A7C3A; }
-.due .ipl-badge { color: #C2500F; }
+.ok .ipl-badge { color: var(--fg-0a7c3a); }
+.due .ipl-badge { color: var(--fg-c2500f); }
 .ipl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ipl-label { font-size: 13px; font-weight: 700; color: #5E4B3C; }
+.ipl-label { font-size: 13px; font-weight: 700; color: var(--fg-5e4b3c); }
 .ipl-amount { font-size: 26px; font-weight: 800; }
-.ipl-note { font-size: 13px; color: #6B5848; line-height: 1.5; }
+.ipl-note { font-size: 13px; color: var(--fg-6b5848); line-height: 1.5; }
 .ipl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn-primary, .btn-outline { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-primary, .btn-outline { min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .btn-primary { border: 0; background: #C2500F; color: #fff; }
-.btn-outline { border: 1px solid #E6D9C8; background: #fff; color: #2A1D14; }
+.btn-outline { border: 1px solid var(--bd-e6d9c8); background: var(--bg-ffffff); color: var(--fg-2a1d14); }
 
 .block { display: flex; flex-direction: column; gap: 12px; }
 .section-title { margin: 0; font-size: 16px; font-weight: 800; }
-.services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.service {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 8px;
-  border: 1px solid #F1E9DE;
-  border-radius: 16px;
-  background: #fff;
-  color: #2A1D14;
-  text-align: center;
-  cursor: pointer;
-}
-.service:hover { border-color: #D9C7B2; }
-.service-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
-.service-icon .icon { font-size: 24px; }
-.service-label { font-size: 12px; font-weight: 700; line-height: 1.3; }
 
 .bottom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 16px; }
-.card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid #F1E9DE; border-radius: 20px; background: #fff; }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--bd-f1e9de); border-radius: var(--card-radius); background: var(--bg-ffffff); }
 .card-head { display: flex; justify-content: space-between; align-items: center; }
-.empty { margin: 0; font-size: 13px; color: #8A7563; }
-.link-btn { border: 0; background: none; color: #A84503; font-size: 13px; font-weight: 700; cursor: pointer; }
-.ann-item { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid #F3ECE2; }
+.empty { margin: 0; font-size: 13px; color: var(--fg-8a7563); }
+.link-btn { border: 0; background: none; color: var(--fg-a84503); font-size: 13px; font-weight: 700; cursor: pointer; }
+.ann-item { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--bd-f3ece2); }
 .ann-date-row { display: flex; gap: 8px; align-items: center; }
-.ann-date { font-size: 12px; color: #8A7563; }
-.ann-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #F7EFE5; color: #A84503; }
+.ann-date { font-size: 12px; color: var(--fg-8a7563); }
+.ann-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-f7efe5); color: var(--fg-a84503); }
 .ann-title { font-size: 14px; font-weight: 700; }
-.ann-body { font-size: 13px; color: #5E4B3C; line-height: 1.6; }
+.ann-body { font-size: 13px; color: var(--fg-5e4b3c); line-height: 1.6; }
 .event-row { display: flex; gap: 14px; align-items: center; }
-.event-date { width: 48px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 12px; line-height: 1.1; }
+.event-date { width: 48px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 8px; line-height: 1.1; }
 .event-day { font-size: 18px; font-weight: 800; }
 .event-mon { font-size: 11px; font-weight: 700; }
 .event-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .event-title { font-size: 14px; font-weight: 700; }
-.event-meta { font-size: 12px; color: #8A7563; }
-.duty { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.duty-icon { font-size: 28px; color: #0A7C3A; }
-.duty-info { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
-.duty-title { font-size: 12px; color: #8A7563; }
-.duty-names { font-size: 14px; font-weight: 700; }
-.duty-call { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #0A7C3A; color: #fff; font-size: 13px; font-weight: 700; }
+.event-meta { font-size: 12px; color: var(--fg-8a7563); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 16px; border: 1px solid var(--bd-f1e9de); border-radius: var(--card-radius); background: var(--bg-ffffff); color: var(--fg-2a1d14); text-align: left; }
+button.tile { cursor: pointer; }
+.tile.row { flex-direction: row; align-items: center; gap: 12px; }
+.tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tile-title { font-size: 14px; font-weight: 700; }
+.tile-sub { font-size: 12px; color: var(--fg-8a7563); }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-f7efe5); color: var(--fg-a84503); }
+.tile-icon, .avatar { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--bg-f7efe5); color: var(--fg-a84503); }
+.tile-icon { font-size: 22px; }
+.avatar { border-radius: 50%; font-size: 13px; font-weight: 800; }
+.now { color: var(--fg-0a7c3a); }
+.duty-call { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 8px; background: #0A7C3A; color: #fff; font-size: 13px; font-weight: 700; }
 .duty-call:hover { color: #fff; text-decoration: none; }
 .duty-call .icon { font-size: 18px; }
+@media (max-width: 599px) {
+  .tiles, .tiles.two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 </style>

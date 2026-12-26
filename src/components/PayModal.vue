@@ -73,7 +73,7 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   max-width: 440px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: #fff;
+  background: var(--bg-ffffff);
   border-radius: 24px;
   padding: 24px;
   display: flex;
@@ -92,22 +92,22 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: #DDF1E4;
-  color: #0A7C3A;
+  background: var(--bg-ddf1e4);
+  color: var(--fg-0a7c3a);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 34px;
 }
 .success-title { font-size: 20px; font-weight: 800; }
-.success-desc { font-size: 14px; color: #5E4B3C; }
+.success-desc { font-size: 14px; color: var(--fg-5e4b3c); }
 .success-btn {
   margin-top: 8px;
   width: 100%;
   padding: 12px;
   border: 0;
   border-radius: 12px;
-  background: #2A1D14;
+  background: var(--bg-2a1d14);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -124,10 +124,10 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   height: 36px;
   border: 0;
   border-radius: 10px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
   cursor: pointer;
   font-size: 20px;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
 .section {
   display: flex;
@@ -153,15 +153,15 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
 .year-tab {
   flex: 1;
   min-height: 38px;
-  border: 1.5px solid #EFE6DA;
+  border: 1.5px solid var(--bd-efe6da);
   border-radius: 12px;
-  background: #fff;
-  color: #2A1D14;
+  background: var(--bg-ffffff);
+  color: var(--fg-2a1d14);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.year-tab.on { background: #2A1D14; border-color: #2A1D14; color: #fff; }
+.year-tab.on { background: var(--bg-2a1d14); border-color: var(--bd-2a1d14); color: #fff; }
 .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .month {
   min-height: 46px;
@@ -169,24 +169,24 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #D9C7B2;
+  border: 1.5px solid var(--bd-d9c7b2);
   border-radius: 12px;
-  background: #fff;
-  color: #2A1D14;
+  background: var(--bg-ffffff);
+  color: var(--fg-2a1d14);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .month small { font-size: 11px; font-weight: 600; }
 .month.on { background: #A84503; border-color: #A84503; color: #fff; }
-.month.paid { background: #DDF1E4; border-color: #BFE3CB; color: #0A5C2C; }
-.month.wait { background: #FFF3D6; border-color: #F0DFAE; color: #8A5A00; }
+.month.paid { background: var(--bg-ddf1e4); border-color: var(--bd-bfe3cb); color: var(--fg-0a5c2c); }
+.month.wait { background: var(--bg-fff3d6); border-color: var(--bd-f0dfae); color: var(--fg-8a5a00); }
 .month:disabled { cursor: default; }
 .link-btn {
   min-height: 36px;
   border: 0;
   background: none;
-  color: #A84503;
+  color: var(--fg-a84503);
   font-size: 13px;
   font-weight: 700;
   text-decoration: underline;
@@ -198,7 +198,7 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   gap: 4px;
   padding: 16px;
   border-radius: 12px;
-  background: #F7EFE5;
+  background: var(--bg-f7efe5);
 }
 .account-name { font-size: 13px; font-weight: 600; }
 .account-num { font-size: 16px; font-weight: 800; }
@@ -207,21 +207,21 @@ const { payOpen, paySuccess, payForm, closePay, stop, payMonths, payKoridorOpts,
   min-height: 38px;
   border: 1.5px solid #A84503;
   border-radius: 10px;
-  background: #fff;
-  color: #A84503;
+  background: var(--bg-ffffff);
+  color: var(--fg-a84503);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.hint { font-size: 12px; color: #5E4B3C; }
+.hint { font-size: 12px; color: var(--fg-5e4b3c); }
 .total-row {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-top: 14px;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
-.total-label { font-size: 14px; color: #5E4B3C; }
+.total-label { font-size: 14px; color: var(--fg-5e4b3c); }
 .total-value { font-size: 22px; font-weight: 800; }
 .pay-btn {
   min-height: 46px;

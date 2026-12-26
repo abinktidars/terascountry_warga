@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { usePortal } from '../../composables/usePortal'
+import MenuGrid from '../MenuGrid.vue'
 
 const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, contacts, heroImages } = usePortal()
 
@@ -62,18 +63,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <span class="section-title">Layanan</span>
       <span class="services-hint"><span class="icon">lock</span>Perlu masuk sebagai warga</span>
     </div>
-    <div class="services-grid">
-      <button v-for="(s, si) in services" :key="si" class="service-card" @click="s.go">
-        <span v-if="s.locked" class="service-lock icon">lock</span>
-        <span class="service-icon" :style="{ background: s.tint, color: s.color }">
-          <span class="icon">{{ s.icon }}</span>
-        </span>
-        <span class="service-text">
-          <span class="service-label">{{ s.label }}</span>
-          <span class="service-sub">{{ s.sub }}</span>
-        </span>
-      </button>
-    </div>
+    <MenuGrid :services="services" />
   </section>
 
   <section class="bottom-grid">
@@ -126,9 +116,9 @@ onBeforeUnmount(() => clearInterval(timer))
 .hero {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  background: #fff;
-  border: 1px solid #EFE6DA;
-  border-radius: 24px;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
+  border-radius: var(--card-radius);
   overflow: hidden;
 }
 .hero-text {
@@ -144,8 +134,8 @@ onBeforeUnmount(() => clearInterval(timer))
   font-weight: 700;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #F7EFE5;
-  color: #A84503;
+  background: var(--bg-f7efe5);
+  color: var(--fg-a84503);
 }
 .hero-title {
   font-size: clamp(30px, 4vw, 46px);
@@ -156,7 +146,7 @@ onBeforeUnmount(() => clearInterval(timer))
 }
 .hero-desc {
   font-size: 15px;
-  color: #5E4B3C;
+  color: var(--fg-5e4b3c);
   line-height: 1.65;
   text-wrap: pretty;
 }
@@ -168,7 +158,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .btn-primary {
   padding: 13px 20px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #A84503;
   color: #fff;
   font-size: 14px;
@@ -177,10 +167,10 @@ onBeforeUnmount(() => clearInterval(timer))
 }
 .btn-secondary {
   padding: 13px 20px;
-  border: 1px solid #EFE6DA;
-  border-radius: 12px;
-  background: #fff;
-  color: #2A1D14;
+  border: 1px solid var(--bd-efe6da);
+  border-radius: 8px;
+  background: var(--bg-ffffff);
+  color: var(--fg-2a1d14);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -188,13 +178,13 @@ onBeforeUnmount(() => clearInterval(timer))
 .hero-image {
   position: relative;
   min-height: 260px;
-  background: repeating-linear-gradient(135deg, #F3ECE2 0 12px, #EDE3D6 12px 24px);
+  background: repeating-linear-gradient(135deg, var(--bg-f3ece2) 0 12px, var(--bg-ede3d6) 12px 24px);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: ui-monospace, monospace;
   font-size: 12px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .hero-image img {
   position: absolute;
@@ -216,7 +206,7 @@ onBeforeUnmount(() => clearInterval(timer))
   height: 36px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
   cursor: pointer;
 }
 .hero-nav.prev { left: 12px; }
@@ -238,8 +228,8 @@ onBeforeUnmount(() => clearInterval(timer))
   background: rgba(255, 255, 255, 0.6);
   cursor: pointer;
 }
-.hero-dots button.active { background: #fff; width: 20px; border-radius: 4px; }
-.hero-image.has-image { background: #EFE6DA; }
+.hero-dots button.active { background: var(--bg-ffffff); width: 20px; border-radius: 4px; }
+.hero-image.has-image { background: var(--bg-efe6da); }
 
 .services-section {
   display: flex;
@@ -259,52 +249,9 @@ onBeforeUnmount(() => clearInterval(timer))
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
 }
 .services-hint .icon { font-size: 15px; }
-.services-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-}
-.service-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid #EFE6DA;
-  border-radius: 16px;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  color: #2A1D14;
-}
-.service-card:hover { border-color: #D9C7B2; }
-.service-lock {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  font-size: 16px;
-  color: #B8A693;
-}
-.service-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.service-icon .icon { font-size: 22px; }
-.service-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.service-label { font-size: 14px; font-weight: 700; }
-.service-sub { font-size: 12px; color: #8A7563; }
 
 .bottom-grid {
   display: grid;
@@ -312,9 +259,9 @@ onBeforeUnmount(() => clearInterval(timer))
   gap: 16px;
 }
 .card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
-  border-radius: 20px;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
+  border-radius: var(--card-radius);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -325,11 +272,11 @@ onBeforeUnmount(() => clearInterval(timer))
   flex-direction: column;
   gap: 4px;
   padding: 12px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
-.ann-date { font-size: 12px; color: #8A7563; }
+.ann-date { font-size: 12px; color: var(--fg-8a7563); }
 .ann-title { font-size: 14px; font-weight: 700; text-wrap: pretty; }
-.ann-body { font-size: 13px; color: #5E4B3C; text-wrap: pretty; line-height: 1.5; }
+.ann-body { font-size: 13px; color: var(--fg-5e4b3c); text-wrap: pretty; line-height: 1.5; }
 .side-col {
   display: flex;
   flex-direction: column;
@@ -343,7 +290,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .link-btn {
   border: 0;
   background: none;
-  color: #A84503;
+  color: var(--fg-a84503);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -356,7 +303,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .event-date {
   width: 52px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -372,16 +319,16 @@ onBeforeUnmount(() => clearInterval(timer))
   min-width: 0;
 }
 .event-title { font-size: 14px; font-weight: 700; }
-.event-meta { font-size: 12px; color: #8A7563; }
+.event-meta { font-size: 12px; color: var(--fg-8a7563); }
 .contact-title { padding-bottom: 8px; }
 .contact-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid #F3ECE2;
+  border-top: 1px solid var(--bd-f3ece2);
 }
-.contact-icon { font-size: 20px; color: #A84503; }
+.contact-icon { font-size: 20px; color: var(--fg-a84503); }
 .contact-info {
   flex: 1;
   display: flex;
@@ -389,7 +336,7 @@ onBeforeUnmount(() => clearInterval(timer))
   gap: 1px;
 }
 .contact-label { font-size: 14px; font-weight: 700; }
-.contact-sub { font-size: 12px; color: #8A7563; }
+.contact-sub { font-size: 12px; color: var(--fg-8a7563); }
 .contact-phone { font-size: 13px; font-weight: 700; }
 
 .page-footer {
@@ -399,6 +346,13 @@ onBeforeUnmount(() => clearInterval(timer))
   gap: 12px;
   flex-wrap: wrap;
   font-size: 12px;
-  color: #8A7563;
+  color: var(--fg-8a7563);
+}
+@media (max-width: 599px) {
+  .hero-actions { flex-wrap: nowrap; gap: 8px; }
+  .hero-actions button { flex: 1; min-width: 0; padding: 10px 8px; font-size: 13px; white-space: nowrap; }
+}
+@media (max-width: 599px) {
+  .hero-image { order: -1; min-height: 200px; }
 }
 </style>

@@ -67,21 +67,21 @@ async function apply() {
 
 <style scoped>
 .overlay { position: fixed; inset: 0; z-index: 60; background: rgba(42, 29, 20, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.sheet { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.sheet { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: var(--bg-ffffff); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; justify-content: space-between; align-items: center; }
 .title { font-size: 17px; font-weight: 800; }
-.close { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #F7EFE5; cursor: pointer; }
+.close { width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--bg-f7efe5); cursor: pointer; }
 .label { margin-top: 6px; font-size: 14px; font-weight: 700; }
 .period { display: flex; align-items: center; gap: 8px; }
 .period-label { width: 60px; font-size: 13px; }
 .period select { flex: 1; }
 .member { display: flex; flex-direction: column; gap: 4px; }
 .name { font-size: 14px; font-weight: 700; }
-.name small { font-weight: 500; color: #8A7563; }
-select { min-width: 0; padding: 10px; border: 1px solid #EFE6DA; border-radius: 10px; background: #fff; color: #2A1D14; font-size: 14px; }
-select.empty { border-color: #D99A1E; background: #FFF9EA; }
-.hint { font-size: 12px; color: #8A7563; }
-.err { color: #9A3412; }
+.name small { font-weight: 500; color: var(--fg-8a7563); }
+select { min-width: 0; padding: 10px; border: 1px solid var(--bd-efe6da); border-radius: 10px; background: var(--bg-ffffff); color: var(--fg-2a1d14); font-size: 14px; }
+select.empty { border-color: #D99A1E; background: var(--bg-fff9ea); }
+.hint { font-size: 12px; color: var(--fg-8a7563); }
+.err { color: var(--fg-9a3412); }
 .apply { padding: 13px; border: 0; border-radius: 12px; background: #0A7C3A; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
-.apply:disabled { background: #E6DDD0; color: #A8998A; cursor: not-allowed; }
+.apply:disabled { background: var(--bg-e6ddd0); color: var(--fg-a8998a); cursor: not-allowed; }
 </style>

@@ -24,13 +24,13 @@ const { letters } = usePortal()
 
 <style scoped>
 .info-banner {
-  background: #E4EAFF;
+  background: var(--bg-e4eaff);
   border-radius: 16px;
   padding: 16px 18px;
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  color: #22357A;
+  color: var(--fg-22357a);
 }
 .info-banner .icon { font-size: 20px; }
 .info-banner span:last-child { font-size: 13px; line-height: 1.6; text-wrap: pretty; }
@@ -41,8 +41,8 @@ const { letters } = usePortal()
   gap: 12px;
 }
 .letter-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -54,8 +54,8 @@ const { letters } = usePortal()
   height: 44px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #E4EAFF;
-  color: #3554D1;
+  background: var(--bg-e4eaff);
+  color: var(--fg-3554d1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,20 +69,20 @@ const { letters } = usePortal()
   gap: 2px;
 }
 .letter-title { font-size: 14px; font-weight: 700; }
-.letter-meta { font-size: 12px; color: #8A7563; }
+.letter-meta { font-size: 12px; color: var(--fg-8a7563); }
 .dl-btn {
   width: 40px;
   height: 40px;
   flex-shrink: 0;
   border-radius: 12px;
-  border: 1px solid #EFE6DA;
-  background: #fff;
+  border: 1px solid var(--bd-efe6da);
+  background: var(--bg-ffffff);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
   font-size: 20px;
 }
-.dl-btn:hover { background: #F7EFE5; }
+.dl-btn:hover { background: var(--bg-f7efe5); }
 </style>

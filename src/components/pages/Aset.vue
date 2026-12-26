@@ -43,8 +43,8 @@ const { asetFilters, asetList } = usePortal()
   gap: 12px;
 }
 .aset-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -61,8 +61,8 @@ const { asetFilters, asetList } = usePortal()
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #DDF1E4;
-  color: #0A7C3A;
+  background: var(--bg-ddf1e4);
+  color: var(--fg-0a7c3a);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,5 +80,5 @@ const { asetFilters, asetList } = usePortal()
   gap: 2px;
 }
 .aset-nama { font-size: 15px; font-weight: 700; }
-.aset-sub { font-size: 12px; color: #8A7563; }
+.aset-sub { font-size: 12px; color: var(--fg-8a7563); }
 </style>

@@ -49,8 +49,8 @@ const { sosialFilters, sosialList } = usePortal()
   gap: 12px;
 }
 .sosial-card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -66,7 +66,7 @@ const { sosialFilters, sosialList } = usePortal()
 .sosial-cat {
   font-size: 11px;
   font-weight: 700;
-  color: #7048D6;
+  color: var(--fg-7048d6);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -79,7 +79,7 @@ const { sosialFilters, sosialList } = usePortal()
 }
 .star-icon {
   font-size: 16px;
-  color: #F7702E;
+  color: var(--fg-f7702e);
   font-variation-settings: 'FILL' 1;
 }
 .sosial-text {
@@ -88,7 +88,7 @@ const { sosialFilters, sosialList } = usePortal()
   gap: 4px;
 }
 .sosial-nama { font-size: 15px; font-weight: 700; }
-.sosial-desc { font-size: 13px; color: #5E4B3C; line-height: 1.5; text-wrap: pretty; }
+.sosial-desc { font-size: 13px; color: var(--fg-5e4b3c); line-height: 1.5; text-wrap: pretty; }
 .sosial-bottom {
   display: flex;
   justify-content: space-between;
@@ -97,7 +97,7 @@ const { sosialFilters, sosialList } = usePortal()
   margin-top: auto;
   flex-wrap: wrap;
 }
-.sosial-rec { font-size: 12px; color: #8A7563; }
+.sosial-rec { font-size: 12px; color: var(--fg-8a7563); }
 .contact-btn {
   display: flex;
   align-items: center;
@@ -105,8 +105,8 @@ const { sosialFilters, sosialList } = usePortal()
   padding: 8px 12px;
   border: 0;
   border-radius: 10px;
-  background: #DDF1E4;
-  color: #0A5C2C;
+  background: var(--bg-ddf1e4);
+  color: var(--fg-0a5c2c);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

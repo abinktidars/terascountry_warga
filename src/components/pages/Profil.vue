@@ -51,8 +51,8 @@ const { user, isAdmin, profileForm, profileEmail, profileSaving, setProfileField
   align-items: start;
 }
 .card {
-  background: #fff;
-  border: 1px solid #EFE6DA;
+  background: var(--bg-ffffff);
+  border: 1px solid var(--bd-efe6da);
   border-radius: 20px;
   padding: 20px;
 }
@@ -75,14 +75,14 @@ const { user, isAdmin, profileForm, profileEmail, profileSaving, setProfileField
 }
 .identity-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .name { font-size: 18px; font-weight: 800; }
-.sub { font-size: 13px; color: #8A7563; }
+.sub { font-size: 13px; color: var(--fg-8a7563); }
 .role {
   align-self: flex-start;
   margin-top: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #F7EFE5;
-  color: #A84503;
+  background: var(--bg-f7efe5);
+  color: var(--fg-a84503);
   font-size: 12px;
   font-weight: 700;
 }
@@ -97,15 +97,15 @@ const { user, isAdmin, profileForm, profileEmail, profileSaving, setProfileField
 }
 .field input {
   padding: 12px 14px;
-  border: 1px solid #EFE6DA;
+  border: 1px solid var(--bd-efe6da);
   border-radius: 12px;
-  background: #FAF6F0;
+  background: var(--bg-faf6f0);
   font-size: 14px;
   outline: none;
-  color: #2A1D14;
+  color: var(--fg-2a1d14);
 }
-.field input:disabled { color: #8A7563; background: #F3ECE2; }
-.hint { font-size: 12px; font-weight: 400; color: #8A7563; }
+.field input:disabled { color: var(--fg-8a7563); background: var(--bg-f3ece2); }
+.hint { font-size: 12px; font-weight: 400; color: var(--fg-8a7563); }
 .actions { display: flex; gap: 10px; justify-content: flex-end; }
 .reset-btn, .save-btn {
   padding: 12px 16px;
@@ -114,6 +114,6 @@ const { user, isAdmin, profileForm, profileEmail, profileSaving, setProfileField
   font-weight: 700;
   cursor: pointer;
 }
-.reset-btn { border: 1px solid #EFE6DA; background: #fff; color: #5E4B3C; }
+.reset-btn { border: 1px solid var(--bd-efe6da); background: var(--bg-ffffff); color: var(--fg-5e4b3c); }
 .save-btn { border: 0; color: #fff; }
 </style>
