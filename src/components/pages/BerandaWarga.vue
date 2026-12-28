@@ -4,7 +4,7 @@ import MenuGrid from '../MenuGrid.vue'
 
 const {
   greeting, user, iplReady, outstanding, iplStatus, outstandingFmt, outstandingNote, openPay, goIpl,
-  services, wargaAnnouncements, goKegiatan, upcomingTop, todayShifts, heroImages, go, pgInti, sosialList, asetList
+  services, wargaAnnouncements, goKegiatan, upcomingTop, todayShifts, heroImages, go, pengurusInti: pgInti, sosialList, asetList
 } = usePortal()
 
 </script>

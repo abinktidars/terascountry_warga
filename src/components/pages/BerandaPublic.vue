@@ -3,7 +3,20 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { usePortal } from '../../composables/usePortal'
 import MenuGrid from '../MenuGrid.vue'
 
-const { openLogin, goKegiatan, services, publicAnnouncements, upcomingTop, contacts, heroImages } = usePortal()
+const {
+  openLogin, goKegiatan, go: goPage, services, publicAnnouncements, upcomingTop, contacts, heroImages,
+  pengurusInti: pgInti, asetList, sosialList, content
+} = usePortal()
+
+const faqGroups = content.faqGroups
+const faqTop = computed(() => faqGroups.value.flatMap(g => g.items).slice(0, 5))
+const pillars = [
+  { icon: 'campaign', title: 'Informasi terbuka', desc: 'Pengumuman, agenda kegiatan, dan laporan keuangan paguyuban dalam satu tempat.' },
+  { icon: 'payments', title: 'Layanan warga', desc: 'Warga terdaftar dapat membayar IPL dan mengakses layanan lingkungan secara daring.' },
+  { icon: 'groups', title: 'Komunitas', desc: 'Struktur paguyuban, fasilitas komplek, dan rekomendasi dari sesama warga.' }
+]
+const sections = [['tentang', 'Tentang'], ['layanan', 'Layanan'], ['kabar', 'Kabar'], ['paguyuban', 'Paguyuban'], ['fasilitas', 'Fasilitas'], ['faq', 'FAQ'], ['kontak', 'Kontak']]
+const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 
 const SLIDE_MS = 5000
 const current = ref(0)
@@ -58,52 +71,154 @@ onBeforeUnmount(() => clearInterval(timer))
     </div>
   </section>
 
-  <section class="services-section">
-    <div class="services-head">
-      <span class="section-title">Layanan</span>
-      <span class="services-hint"><span class="icon">lock</span>Perlu masuk sebagai warga</span>
+  <nav class="anchors" aria-label="Bagian halaman">
+    <template v-for="[id, label] in sections" :key="id">
+      <button v-if="(id !== 'paguyuban' || pgInti.length) && (id !== 'fasilitas' || asetList.length) && (id !== 'faq' || faqTop.length)" type="button" @click="scrollTo(id)">{{ label }}</button>
+    </template>
+  </nav>
+
+  <section id="tentang" class="sec">
+    <header class="sec-head">
+      <span class="eyebrow">Tentang</span>
+      <h2>Paguyuban Warga Teras Country</h2>
+      <p>Portal resmi untuk informasi dan layanan lingkungan.</p>
+    </header>
+    <div class="grid3">
+      <article v-for="x in pillars" :key="x.title" class="card">
+        <span class="card-icon icon">{{ x.icon }}</span>
+        <h3>{{ x.title }}</h3>
+        <p>{{ x.desc }}</p>
+      </article>
     </div>
+  </section>
+
+  <section id="layanan" class="sec band">
+    <header class="sec-head">
+      <span class="eyebrow">Layanan</span>
+      <h2>Layanan untuk warga</h2>
+      <p>Menu bertanda gembok perlu masuk sebagai warga.</p>
+    </header>
     <MenuGrid :services="services" />
   </section>
 
-  <section class="bottom-grid">
-    <div class="card">
-      <span class="section-title">Pengumuman</span>
-      <div v-for="a in publicAnnouncements" :key="a.id" class="ann-item">
-        <span class="ann-date">{{ a.date }}</span>
-        <span class="ann-title">{{ a.title }}</span>
-        <span class="ann-body">{{ a.body }}</span>
+  <section id="kabar" class="sec">
+    <header class="sec-head">
+      <span class="eyebrow">Kabar</span>
+      <h2>Pengumuman dan kegiatan</h2>
+      <p>Informasi terbaru dari lingkungan kita.</p>
+    </header>
+    <div class="grid2">
+      <div class="card">
+        <h3>Pengumuman</h3>
+        <p v-if="!publicAnnouncements.length">Belum ada pengumuman.</p>
+        <div v-for="a in publicAnnouncements" :key="a.id" class="list-item">
+          <span class="meta">{{ a.date }}</span>
+          <span class="item-title">{{ a.title }}</span>
+          <span class="item-desc">{{ a.body }}</span>
+        </div>
       </div>
-    </div>
-    <div class="side-col">
       <div class="card">
         <div class="card-head">
-          <span class="section-title">Kegiatan Terdekat</span>
+          <h3>Kegiatan Terdekat</h3>
           <button class="link-btn" @click="goKegiatan">Lihat semua</button>
         </div>
+        <p v-if="!upcomingTop.length">Belum ada kegiatan terjadwal.</p>
         <div v-for="(e, ei) in upcomingTop" :key="ei" class="event-row">
           <div class="event-date" :style="{ background: e.tint, color: e.color }">
             <span class="event-day">{{ e.day }}</span>
             <span class="event-mon">{{ e.mon }}</span>
           </div>
-          <div class="event-info">
-            <span class="event-title">{{ e.title }}</span>
-            <span class="event-meta">{{ e.time }} · {{ e.place }}</span>
+          <div class="list-item plain">
+            <span class="item-title">{{ e.title }}</span>
+            <span class="meta">{{ e.time }} · {{ e.place }}</span>
           </div>
-        </div>
-      </div>
-      <div class="card">
-        <span class="section-title contact-title">Kontak Penting</span>
-        <div v-for="(c, ci) in contacts" :key="ci" class="contact-row">
-          <span class="contact-icon icon">{{ c.icon }}</span>
-          <div class="contact-info">
-            <span class="contact-label">{{ c.label }}</span>
-            <span class="contact-sub">{{ c.sub }}</span>
-          </div>
-          <a href="tel:081200000000" class="contact-phone">{{ c.phone }}</a>
         </div>
       </div>
     </div>
+  </section>
+
+  <section v-if="pgInti.length" id="paguyuban" class="sec band">
+    <header class="sec-head">
+      <span class="eyebrow">Paguyuban</span>
+      <h2>Pengurus inti</h2>
+      <p>Warga yang mengelola kegiatan dan layanan lingkungan.</p>
+    </header>
+    <div class="grid3">
+      <div v-for="p in pgInti.slice(0, 6)" :key="p.id" class="card person">
+        <span class="avatar" :style="{ background: p.tint, color: p.color }">{{ p.ini }}</span>
+        <h3>{{ p.nama }}</h3>
+        <p>{{ p.jabatan }}</p>
+      </div>
+    </div>
+    <button class="btn-outline" @click="goPage('paguyuban')">Lihat struktur lengkap</button>
+  </section>
+
+  <section v-if="asetList.length" id="fasilitas" class="sec">
+    <header class="sec-head">
+      <span class="eyebrow">Fasilitas</span>
+      <h2>Aset komplek</h2>
+      <p>Fasilitas bersama dan kondisinya saat ini.</p>
+    </header>
+    <div class="grid3">
+      <div v-for="a in asetList.slice(0, 6)" :key="a.nama" class="card">
+        <span class="card-icon icon">{{ a.icon }}</span>
+        <h3>{{ a.nama }}</h3>
+        <p>{{ a.jml }} · {{ a.lokasi }}</p>
+        <span class="tag" :style="{ background: a.bg, color: a.fg }">{{ a.kondisi }}</span>
+      </div>
+    </div>
+    <button class="btn-outline" @click="goPage('aset')">Lihat semua fasilitas</button>
+  </section>
+
+  <section v-if="sosialList.length" class="sec">
+    <header class="sec-head">
+      <span class="eyebrow">Rekomendasi</span>
+      <h2>Info sosial dari warga</h2>
+      <p>Jasa dan tempat yang direkomendasikan tetangga.</p>
+    </header>
+    <div class="grid3">
+      <div v-for="x in sosialList.slice(0, 3)" :key="x.nama" class="card">
+        <span class="tag">{{ x.cat }}</span>
+        <h3>{{ x.nama }}</h3>
+        <p>{{ x.desc }}</p>
+      </div>
+    </div>
+    <button class="btn-outline" @click="goPage('sosial')">Lihat semua rekomendasi</button>
+  </section>
+
+  <section v-if="faqTop.length" id="faq" class="sec band">
+    <header class="sec-head">
+      <span class="eyebrow">FAQ</span>
+      <h2>Pertanyaan yang sering diajukan</h2>
+    </header>
+    <div class="faq">
+      <details v-for="(q, qi) in faqTop" :key="qi">
+        <summary><span>{{ q[0] }}</span><span class="icon">expand_more</span></summary>
+        <p>{{ q[1] }}</p>
+      </details>
+    </div>
+    <button class="btn-outline" @click="goPage('faq')">Lihat semua FAQ</button>
+  </section>
+
+  <section id="kontak" class="sec">
+    <header class="sec-head">
+      <span class="eyebrow">Kontak</span>
+      <h2>Kontak penting</h2>
+    </header>
+    <div class="grid3">
+      <div v-for="(c, ci) in contacts" :key="ci" class="card">
+        <span class="card-icon icon">{{ c.icon }}</span>
+        <h3>{{ c.label }}</h3>
+        <p>{{ c.sub }}</p>
+        <a href="tel:081200000000">{{ c.phone }}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <h2>Anda warga Teras Country?</h2>
+    <p>Masuk untuk membayar IPL dan mengakses layanan warga.</p>
+    <button @click="openLogin">Masuk Warga</button>
   </section>
 
   <footer class="page-footer">
@@ -231,128 +346,55 @@ onBeforeUnmount(() => clearInterval(timer))
 .hero-dots button.active { background: var(--bg-ffffff); width: 20px; border-radius: 4px; }
 .hero-image.has-image { background: var(--bg-efe6da); }
 
-.services-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.services-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.section-title { font-size: 16px; font-weight: 800; }
-.services-hint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--fg-8a7563);
-}
-.services-hint .icon { font-size: 15px; }
+.anchors { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; scrollbar-width: none; }
+.anchors button { flex-shrink: 0; min-height: 36px; padding: 0 14px; border: 1px solid var(--bd-efe6da); border-radius: 999px; background: var(--bg-ffffff); color: var(--fg-5e4b3c); font-size: 13px; font-weight: 700; cursor: pointer; }
 
-.bottom-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
-}
-.card {
-  background: var(--bg-ffffff);
-  border: 1px solid var(--bd-efe6da);
-  border-radius: var(--card-radius);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ann-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 0;
-  border-top: 1px solid var(--bd-f3ece2);
-}
-.ann-date { font-size: 12px; color: var(--fg-8a7563); }
-.ann-title { font-size: 14px; font-weight: 700; text-wrap: pretty; }
-.ann-body { font-size: 13px; color: var(--fg-5e4b3c); text-wrap: pretty; line-height: 1.5; }
-.side-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.link-btn {
-  border: 0;
-  background: none;
-  color: var(--fg-a84503);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.event-row {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-.event-date {
-  width: 52px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 0;
-  line-height: 1.1;
-}
+.sec { display: flex; flex-direction: column; gap: 24px; padding: 40px 0; scroll-margin-top: 72px; }
+.band { padding: 40px clamp(16px, 4vw, 40px); border-radius: var(--card-radius); background: var(--bg-f7efe5); }
+.sec-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-a84503); }
+.sec-head h2, .cta h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; line-height: 1.2; }
+.sec-head p, .cta p { margin: 0; font-size: 14px; color: var(--fg-6b5848); line-height: 1.6; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 24px; border: 1px solid var(--bd-efe6da); border-radius: var(--card-radius); background: var(--bg-ffffff); }
+.card h3 { margin: 0; font-size: 16px; }
+.card p { margin: 0; font-size: 13px; color: var(--fg-5e4b3c); line-height: 1.6; }
+.card a { font-size: 14px; font-weight: 700; }
+.card-icon { font-size: 28px; color: var(--fg-a84503); }
+.person { align-items: center; text-align: center; }
+.avatar { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; }
+.tag { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--bg-f7efe5); color: var(--fg-a84503); }
+.card-head { display: flex; justify-content: space-between; align-items: center; }
+.link-btn { border: 0; background: none; color: var(--fg-a84503); font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn-outline { align-self: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--bd-d9c7b2); border-radius: 8px; background: var(--bg-ffffff); color: var(--fg-2a1d14); font-size: 13px; font-weight: 700; cursor: pointer; }
+
+.list-item { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--bd-f3ece2); }
+.list-item.plain { padding: 0; border: 0; min-width: 0; }
+.meta { font-size: 12px; color: var(--fg-8a7563); }
+.item-title { font-size: 14px; font-weight: 700; }
+.item-desc { font-size: 13px; color: var(--fg-5e4b3c); line-height: 1.6; }
+.event-row { display: flex; gap: 14px; align-items: center; }
+.event-date { width: 52px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 8px; line-height: 1.1; }
 .event-day { font-size: 18px; font-weight: 800; }
 .event-mon { font-size: 11px; font-weight: 700; }
-.event-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.event-title { font-size: 14px; font-weight: 700; }
-.event-meta { font-size: 12px; color: var(--fg-8a7563); }
-.contact-title { padding-bottom: 8px; }
-.contact-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--bd-f3ece2);
-}
-.contact-icon { font-size: 20px; color: var(--fg-a84503); }
-.contact-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.contact-label { font-size: 14px; font-weight: 700; }
-.contact-sub { font-size: 12px; color: var(--fg-8a7563); }
-.contact-phone { font-size: 13px; font-weight: 700; }
 
-.page-footer {
-  padding-top: 8px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--fg-8a7563);
-}
+.faq { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.faq details { border: 1px solid var(--bd-efe6da); border-radius: var(--card-radius); background: var(--bg-ffffff); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; font-size: 14px; font-weight: 700; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq details[open] summary .icon { transform: rotate(180deg); }
+.faq p { margin: 0; padding: 0 16px 16px; font-size: 14px; line-height: 1.6; color: var(--fg-5e4b3c); }
+
+.cta { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 20px; border-radius: var(--card-radius); background: #7A3102; color: #fff; text-align: center; }
+.cta p { color: #fff; }
+.cta button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 8px; background: #fff; color: #7A3102; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+.page-footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--fg-8a7563); }
 @media (max-width: 599px) {
   .hero-actions { flex-wrap: nowrap; gap: 8px; }
   .hero-actions button { flex: 1; min-width: 0; padding: 10px 8px; font-size: 13px; white-space: nowrap; }
-}
-@media (max-width: 599px) {
   .hero-image { order: -1; min-height: 200px; }
 }
 </style>

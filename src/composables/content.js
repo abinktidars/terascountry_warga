@@ -206,6 +206,8 @@ export function createContent({ flash }) {
     try { await deleteDoc(doc(db, KINDS[k].coll, id)); flash('Data dihapus') } catch (e) { flash('Gagal menghapus data') }
   }
   async function seed(k) {
+    // cegah data ganda bila tombol diketuk berulang atau data sudah ada
+    if (store.busy || store[k].docs.length) return
     store.busy = true
     try {
       await Promise.all(DEFAULTS[k].map((d, i) => addDoc(collection(db, KINDS[k].coll), k === 'faq' ? { ...d, order: i } : d)))

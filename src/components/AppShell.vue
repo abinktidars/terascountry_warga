@@ -98,15 +98,15 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
           <button v-for="b in bottomNav.filter(x => x.label !== 'Masuk')" :key="b.label" class="top-link" :class="{ on: b.bg !== 'transparent' }" @click="b.go">{{ b.label }}</button>
         </nav>
         <span v-if="isAdmin" class="header-badge">Pengurus</span>
-        <button class="header-icon-btn" :aria-label="theme === 'dark' ? 'Pakai mode terang' : 'Pakai mode gelap'" @click="toggleTheme">
-          <span class="icon">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
-        </button>
         <button v-if="isPublic" class="header-login" @click="openLogin">
           <span class="icon">login</span>Masuk
         </button>
         <button v-if="isLogged" class="header-icon-btn" @click="toggleNotif">
           <span class="icon">notifications</span>
           <span class="notif-dot"></span>
+        </button>
+        <button class="header-icon-btn" :aria-label="theme === 'dark' ? 'Pakai mode terang' : 'Pakai mode gelap'" @click="toggleTheme">
+          <span class="icon">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
         </button>
         <button v-if="isCompact || (isSite && isPublic)" class="header-icon-btn" aria-label="Menu" @click="openDrawer">
           <span class="icon">menu</span>
