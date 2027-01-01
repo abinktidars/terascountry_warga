@@ -15,8 +15,6 @@ const pillars = [
   { icon: 'payments', title: 'Layanan warga', desc: 'Warga terdaftar dapat membayar IPL dan mengakses layanan lingkungan secara daring.' },
   { icon: 'groups', title: 'Komunitas', desc: 'Struktur paguyuban, fasilitas komplek, dan rekomendasi dari sesama warga.' }
 ]
-const sections = [['tentang', 'Tentang'], ['layanan', 'Layanan'], ['kabar', 'Kabar'], ['paguyuban', 'Paguyuban'], ['fasilitas', 'Fasilitas'], ['faq', 'FAQ'], ['kontak', 'Kontak']]
-const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 
 const SLIDE_MS = 5000
 const current = ref(0)
@@ -70,12 +68,6 @@ onBeforeUnmount(() => clearInterval(timer))
       <span v-else>Foto hero belum diunggah</span>
     </div>
   </section>
-
-  <nav class="anchors" aria-label="Bagian halaman">
-    <template v-for="[id, label] in sections" :key="id">
-      <button v-if="(id !== 'paguyuban' || pgInti.length) && (id !== 'fasilitas' || asetList.length) && (id !== 'faq' || faqTop.length)" type="button" @click="scrollTo(id)">{{ label }}</button>
-    </template>
-  </nav>
 
   <section id="tentang" class="sec">
     <header class="sec-head">
@@ -346,10 +338,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .hero-dots button.active { background: var(--bg-ffffff); width: 20px; border-radius: 4px; }
 .hero-image.has-image { background: var(--bg-efe6da); }
 
-.anchors { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; scrollbar-width: none; }
-.anchors button { flex-shrink: 0; min-height: 36px; padding: 0 14px; border: 1px solid var(--bd-efe6da); border-radius: 999px; background: var(--bg-ffffff); color: var(--fg-5e4b3c); font-size: 13px; font-weight: 700; cursor: pointer; }
-
-.sec { display: flex; flex-direction: column; gap: 24px; padding: 40px 0; scroll-margin-top: 72px; }
+.sec { display: flex; flex-direction: column; gap: 24px; padding: 40px 0; }
 .band { padding: 40px clamp(16px, 4vw, 40px); border-radius: var(--card-radius); background: var(--bg-f7efe5); }
 .sec-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-a84503); }

@@ -122,7 +122,7 @@ const PG_DEFAULTS = [
 const state = reactive({
   role: 'public', screen: 'app', redirect: null, page: 'beranda',
   w: typeof window !== 'undefined' ? window.innerWidth : 1280,
-  drawer: false, notif: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplFree: [], myIplLoaded: false, myIplError: false,
+  drawer: false, pay: false, paid: false, payMonths: null, payKoridor: 0, payYear: CUR_YEAR, iplViewYear: CUR_YEAR, pendingPay: [], myIpl: {}, myIplFree: [], myIplLoaded: false, myIplError: false,
   q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, iplLoaded: false, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPick: null, iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
@@ -238,7 +238,7 @@ router.beforeEach(async to => {
 router.afterEach(to => {
   state.page = to.name
   state.screen = to.name === 'login' ? 'login' : 'app'
-  state.drawer = false; state.notif = false
+  state.drawer = false
   if (to.name === 'profil') resetProfileForm()
 })
 
@@ -548,16 +548,11 @@ async function doLogin() {
   }
 }
 
-// drawer / notif
+// drawer
 const drawerOpen = computed(() => state.drawer)
 function openDrawer() { state.drawer = true }
 function closeDrawer() { state.drawer = false }
 function stop(e) { e.stopPropagation() }
-const notifOpen = computed(() => state.notif && isLogged.value)
-function toggleNotif() { state.notif = !state.notif }
-const notifs = computed(() => isAdmin.value
-  ? [...(akunPendingCount.value ? [{ icon: 'how_to_reg', text: akunPendingCount.value + ' pendaftar akun warga menunggu persetujuan.', time: 'Perlu ditinjau', go: () => { state.notif = false; go('adm_akun') } }] : []), { icon: 'account_balance_wallet', text: pendingCount.value + ' pembayaran IPL menunggu verifikasi.', time: 'Hari ini' }, { icon: 'support_agent', text: 'Keluhan baru #K-0415 (Keamanan).', time: '1 hari lalu' }]
-  : [{ icon: 'payments', text: 'Tagihan IPL ' + MONTHS[CUR_MONTH] + ' ' + CUR_YEAR + ' telah terbit.', time: '4 hari lalu' }, { icon: 'event', text: 'Kerja bakti bulanan Minggu, 12 Oktober.', time: '5 hari lalu' }, { icon: 'campaign', text: 'Laporan K-0412 sedang diproses.', time: '1 minggu lalu' }])
 
 // ipl (tampilan warga) — 1 bulan = 1 angka (tahun * 12 + bulan) agar bisa lintas tahun
 const monthKey = (y, m) => y * 12 + m
@@ -1846,7 +1841,7 @@ export function usePortal() {
     loginPlaceholder, loginLabel, setLoginMode, setReg, doRegister, loginSub, loginTabs, setLoginId, setLoginPw, pwType, pwIcon, togglePw, loginBtn, fillDemo,
     loginDemoPengurus, loginDemoWarga, doLogin,
     // drawer / notif / toast
-    drawerOpen, openDrawer, closeDrawer, stop, notifOpen, toggleNotif, notifs, toast, contacts: CONTACTS,
+    drawerOpen, openDrawer, closeDrawer, stop, toast, contacts: CONTACTS,
     // ipl
     iplReady, outstanding, outstandingFmt, outstandingNote, iplStatus, iplRows, iplFeeFmt, iplYearTabs, iplViewYear, iplPaidCount,
     openPay, closePay, payOpen, paySuccess, payForm, payMonths, payKoridorOpts, payAccount, copyAccount, payYear, payYearTabs, paySelectedNote, canPayYear, selectPayYear, payTotalFmt, payBtnBg, confirmPay,

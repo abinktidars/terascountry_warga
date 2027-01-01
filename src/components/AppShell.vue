@@ -9,7 +9,7 @@ import PaguyubanFormModal from './PaguyubanFormModal.vue'
 
 const {
   state, go, isDesktop, isCompact, roleLabel, user, isPublic, isLogged, isAdmin, logout, openLogin,
-  navGroups, pageTitle, crumb, toggleNotif, notifOpen, notifs, openDrawer,
+  navGroups, pageTitle, crumb, openDrawer,
   bottomNav, drawerOpen, closeDrawer, stop
 } = usePortal()
 
@@ -101,10 +101,6 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
         <button v-if="isPublic" class="header-login" @click="openLogin">
           <span class="icon">login</span>Masuk
         </button>
-        <button v-if="isLogged" class="header-icon-btn" @click="toggleNotif">
-          <span class="icon">notifications</span>
-          <span class="notif-dot"></span>
-        </button>
         <button class="header-icon-btn" :aria-label="theme === 'dark' ? 'Pakai mode terang' : 'Pakai mode gelap'" @click="toggleTheme">
           <span class="icon">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
         </button>
@@ -113,15 +109,6 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
         </button>
       </header>
 
-      <div v-if="notifOpen" class="notif-dropdown">
-        <div v-for="(n, ni) in notifs" :key="ni" class="notif-item" :class="{ link: n.go }" @click="n.go && n.go()">
-          <span class="icon notif-icon">{{ n.icon }}</span>
-          <div class="notif-text">
-            <span class="notif-msg">{{ n.text }}</span>
-            <span class="notif-time">{{ n.time }}</span>
-          </div>
-        </div>
-      </div>
 
       <main class="main">
         <div v-if="isSite && state.page !== 'beranda'" class="page-head">
@@ -453,45 +440,7 @@ const groupBadge = (g) => g.items.reduce((n, it) => n + (Number(it.badge) || 0),
   color: var(--fg-2a1d14);
 }
 .header-icon-btn .icon { font-size: 22px; }
-.notif-dot {
-  position: absolute;
-  top: 8px;
-  right: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #F7702E;
-  border: 2px solid var(--bd-ffffff);
-}
 
-.notif-dropdown {
-  position: fixed;
-  top: 68px;
-  right: 16px;
-  z-index: 40;
-  width: min(340px, calc(100vw - 32px));
-  background: var(--bg-ffffff);
-  border: 1px solid var(--bd-efe6da);
-  border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(42, 29, 20, 0.12);
-  padding: 8px;
-}
-.notif-item {
-  display: flex;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
-}
-.notif-icon { font-size: 20px; color: var(--fg-a84503); }
-.notif-item.link { cursor: pointer; }
-.notif-item.link:hover { background: var(--bg-faf6f0); }
-.notif-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.notif-msg { font-size: 13px; font-weight: 600; text-wrap: pretty; }
-.notif-time { font-size: 12px; color: var(--fg-8a7563); }
 
 .main {
   flex: 1;
