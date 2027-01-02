@@ -1,5 +1,6 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
+import ComplaintItemActions from '../ComplaintItemActions.vue'
 
 const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myComplaints } = usePortal()
 </script>
@@ -28,13 +29,15 @@ const { complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myCo
 
     <div class="list-card">
       <div class="list-head">Laporan Saya</div>
+      <div v-if="!myComplaints.length" class="complaint-item">Belum ada laporan.</div>
       <div v-for="c in myComplaints" :key="c.id" class="complaint-item">
         <div class="complaint-head">
-          <span class="complaint-meta">#{{ c.id }} · {{ c.cat }} · {{ c.date }}</span>
+          <span class="complaint-meta">{{ c.no }} · {{ c.cat }} · {{ c.date }}</span>
           <span class="complaint-status" :style="{ background: c.bg, color: c.fg }">{{ c.status }}</span>
         </div>
         <span class="complaint-desc">{{ c.desc }}</span>
         <span class="complaint-lokasi">{{ c.lokasi }}</span>
+        <ComplaintItemActions v-if="c.canEdit" :item="c" />
       </div>
     </div>
   </section>

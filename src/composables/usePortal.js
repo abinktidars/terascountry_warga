@@ -126,12 +126,7 @@ const state = reactive({
   q: '', wf: 'Semua', kf: 0, ipl: {}, iplAmt: {}, iplPaidAt: {}, iplLoaded: false, pgUsers: [], pgUserQ: '', akunUsers: [], akunQ: '', akunK: 0, akunMore: 1, akunS: 'semua', akunSel: {}, akunForm: { rid: null, phone: '', password: '' }, akunBusy: false, akunErr: '', akunCreds: null, iplCustom: false, iplCustomVal: '', fin: {}, finM: new Date().getMonth(), finY: new Date().getFullYear(), finForm: { items: [], incomes: [], note: '', published: false, dirty: false }, finPick: null, iplExp: { open: false, kind: 'month', busy: false, q: 1, from: { m: 0, y: new Date().getFullYear() }, to: { m: 0, y: new Date().getFullYear() } }, iplPM: new Date().getMonth(), iplPY: new Date().getFullYear(), iplSheet: null, iplYear: new Date().getFullYear(), iplInM: new Date().getMonth(), iplInY: new Date().getFullYear(), iplSel: [], iplK: 0, iplS: 'Semua', iplQ: '', iplPage: 1, wsort: 'blok', af: 'Semua', sf: 'Semua', uf: 'Semua', cf: 'Semua', joined: {},
   loginTab: 'warga', loginMode: 'masuk', reg: { name: '', koridor: '', blok: '', phone: '', password: '' }, regBusy: false, regDone: false, loginId: '', loginPw: '', showPw: false, loginErr: '',
   form: { cat: 'Keamanan', lokasi: '', desc: '' }, ann: { title: '', body: '', aud: 'publik' }, toast: '',
-  complaints: [
-    { id: 'K-0415', cat: 'Keamanan', date: '4 Okt', desc: 'Ada orang tidak dikenal mondar-mandir di Blok D malam hari.', lokasi: 'Jl. Teras Indah Blok D', status: 'Diterima', reporter: 'Agus Firmansyah', mine: false },
-    { id: 'K-0412', cat: 'Fasilitas', date: '28 Sep', desc: 'Lampu PJU di depan taman bermain mati sejak 3 hari.', lokasi: 'Taman Bermain Blok C', status: 'Diproses', reporter: 'Andi Pratama', mine: true },
-    { id: 'K-0405', cat: 'Lingkungan', date: '22 Sep', desc: 'Saluran air depan Blok A2 tersumbat saat hujan.', lokasi: 'Blok A2', status: 'Diproses', reporter: 'Hendra Wijaya', mine: false },
-    { id: 'K-0398', cat: 'Kebersihan', date: '15 Sep', desc: 'Sampah belum diangkut hari Senin.', lokasi: 'Jl. Teras Raya Blok C', status: 'Selesai', reporter: 'Andi Pratama', mine: true }
-  ],
+  complaints: [],
   announcements: [
     { id: 1, date: '1 Okt 2026', aud: 'publik', title: 'Penyesuaian jam buka gerbang belakang', body: 'Mulai 7 Oktober, gerbang belakang dibuka pukul 05.00–22.00. Di luar jam tersebut gunakan gerbang utama.' },
     { id: 2, date: '30 Sep 2026', aud: 'warga', title: 'Laporan keuangan paguyuban Q3 tersedia', body: 'Ringkasan pemasukan IPL dan pengeluaran Juli–September dapat diminta di sekretariat atau dilihat saat rapat pleno.' },
@@ -840,8 +835,8 @@ const events = computed(() => content.eventsUpcoming.value.map(e => {
     }
   }
 }))
-const upcomingTop = computed(() => events.value.slice(0, 2))
-const pastEvents = computed(() => content.eventsPast.value.map(e => ({ title: e.title, date: e.dateLabel })))
+const upcomingTop = computed(() => events.value.slice(0, 3))
+const pastEvents = computed(() => content.eventsPast.value.map(e => ({ id: e.id, title: e.title, date: e.dateLabel })))
 
 // piket
 const shiftIdx = computed(() => { const h = new Date().getHours(); return h >= 6 && h < 18 ? 0 : 1 })
@@ -1045,21 +1040,60 @@ const wargaAnnouncements = computed(() => state.announcements.map(annView))
 const admAnnouncements = computed(() => state.announcements.map(annView))
 
 // keluhan (warga)
-function cView(c) { return { ...c, bg: CS[c.status][0], fg: CS[c.status][1] } }
+function cView(c) {
+  const [bg, fg] = CS[c.status] || CS.Diterima
+  const mine = !!c.reporterUid && c.reporterUid === auth.currentUser?.uid
+  const manage = hasPerm('adm_keluhan')
+  const d = new Date(c.createdAt || Date.now())
+  // warga hanya bisa mengubah/menghapus laporannya sendiri selama belum diproses
+  return { ...c, bg, fg, mine, no: 'K-' + c.id.slice(0, 5).toUpperCase(), date: d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3), canEdit: manage || (mine && c.status === 'Diterima') }
+}
 const canSubmit = computed(() => !!(state.form.desc.trim() && state.form.lokasi.trim()))
 const complaintCats = computed(() => ['Keamanan', 'Kebersihan', 'Fasilitas', 'Lingkungan', 'Lainnya'].map(l => ({ label: l, ...chip(state.form.cat === l), pick: () => { state.form = { ...state.form, cat: l } } })))
 const form = computed(() => state.form)
 function setLokasi(e) { state.form = { ...state.form, lokasi: e.target.value } }
 function setDesc(e) { state.form = { ...state.form, desc: e.target.value } }
 const submitBg = computed(() => canSubmit.value ? '#A84503' : '#D9C7B2')
-function submitComplaint() {
+async function submitComplaint() {
   if (!canSubmit.value) { flash('Lengkapi lokasi dan deskripsi'); return }
-  const c = { id: 'K-0' + (416 + state.complaints.length), cat: state.form.cat, date: '5 Okt', desc: state.form.desc, lokasi: state.form.lokasi, status: 'Diterima', reporter: user.value.name, mine: true }
-  state.complaints = [c, ...state.complaints]
-  state.form = { cat: state.form.cat, lokasi: '', desc: '' }
-  flash('Laporan terkirim. Nomor ' + c.id)
+  const { cat, lokasi, desc } = state.form
+  state.form = { cat, lokasi: '', desc: '' }
+  try {
+    await addDoc(collection(db, 'complaints'), { cat, lokasi: lokasi.trim(), desc: desc.trim(), status: 'Diterima', reporter: user.value.name, reporterUid: auth.currentUser.uid, createdAt: Date.now() })
+    flash('Laporan terkirim')
+  } catch (e) {
+    state.form = { cat, lokasi, desc }
+    flash('Gagal mengirim laporan')
+  }
 }
-const myComplaints = computed(() => state.complaints.filter(c => c.mine).map(cView))
+async function saveComplaint(id, data) {
+  if (!data.lokasi.trim() || !data.desc.trim()) { flash('Lengkapi lokasi dan deskripsi'); return false }
+  const patch = { cat: data.cat, lokasi: data.lokasi.trim(), desc: data.desc.trim() }
+  if (hasPerm('adm_keluhan')) patch.status = data.status
+  try { await updateDoc(doc(db, 'complaints', id), patch); flash('Laporan diperbarui'); return true }
+  catch (e) { flash('Gagal menyimpan laporan'); return false }
+}
+async function removeComplaint(id) {
+  if (!window.confirm('Hapus laporan ini?')) return
+  try { await deleteDoc(doc(db, 'complaints', id)); flash('Laporan dihapus') }
+  catch (e) { flash('Gagal menghapus laporan') }
+}
+let unsubscribeComplaints = null
+// pengurus ber-hak 'adm_keluhan' melihat semua laporan; selain itu hanya laporan milik sendiri
+watch(() => {
+  if (state.role !== 'warga' && state.role !== 'pengurus') return ''
+  return hasPerm('adm_keluhan') ? 'all' : 'own:' + (auth.currentUser?.uid || '')
+}, scope => {
+  if (unsubscribeComplaints) { unsubscribeComplaints(); unsubscribeComplaints = null }
+  state.complaints = []
+  if (!scope || scope === 'own:') return
+  const base = collection(db, 'complaints')
+  const q = scope === 'all' ? base : query(base, where('reporterUid', '==', scope.slice(4)))
+  unsubscribeComplaints = onSnapshot(q, snap => {
+    state.complaints = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+  }, () => flash('Gagal memuat keluhan'))
+}, { immediate: true })
+const myComplaints = computed(() => state.complaints.map(cView).filter(c => c.mine))
 
 // surat
 const letters = computed(() => LETTERS.map(([t, m]) => ({ title: t, meta: m, dl: () => flash('Mengunduh ' + t + '…') })))
@@ -1114,10 +1148,13 @@ function remindAll() { flash('Pengingat dikirim ke ' + UNITS.value.filter(u => u
 
 // admin: keluhan
 const cFilters = computed(() => ['Semua', 'Diterima', 'Diproses', 'Selesai'].map(l => ({ label: l, ...chip(state.cf === l), pick: () => { state.cf = l } })))
-function setCStatus(id, st) { state.complaints = state.complaints.map(c => c.id === id ? { ...c, status: st } : c) }
+async function setCStatus(id, st) {
+  try { await updateDoc(doc(db, 'complaints', id), { status: st }); flash('Status → ' + st) }
+  catch (e) { flash('Gagal mengubah status') }
+}
 const admComplaints = computed(() => state.complaints.filter(c => state.cf === 'Semua' || c.status === state.cf).map(c => {
-  const next = c.status === 'Diterima' ? ['Mulai Proses', 'Diproses', '#3554D1'] : c.status === 'Diproses' ? ['Tandai Selesai', 'Selesai', '#0A7C3A'] : null
-  return { ...cView(c), hasAct: !!next, actLabel: next ? next[0] : '', actBg: next ? next[2] : '', act: () => { if (next) { setCStatus(c.id, next[1]); flash('#' + c.id + ' → ' + next[1]) } } }
+  const next = !hasPerm('adm_keluhan') ? null : c.status === 'Diterima' ? ['Mulai Proses', 'Diproses', '#3554D1'] : c.status === 'Diproses' ? ['Tandai Selesai', 'Selesai', '#0A7C3A'] : null
+  return { ...cView(c), hasAct: !!next, actLabel: next ? next[0] : '', actBg: next ? next[2] : '', act: () => { if (next) setCStatus(c.id, next[1]) } }
 }))
 
 // admin: pengumuman
@@ -1869,7 +1906,7 @@ export function usePortal() {
     // cctv
     cctvStart, cctvStop, cctvList, cctvForm, setCctvField, cctvFormNew, cctvFormClose, cctvSave,
     // keluhan
-    complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myComplaints,
+    complaintCats, form, setLokasi, setDesc, submitBg, submitComplaint, myComplaints, saveComplaint, removeComplaint,
     // surat
     letters,
     // aset

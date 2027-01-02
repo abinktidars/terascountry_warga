@@ -1,5 +1,6 @@
 <script setup>
 import { usePortal } from '../../composables/usePortal'
+import ComplaintItemActions from '../ComplaintItemActions.vue'
 
 const { cFilters, admComplaints } = usePortal()
 </script>
@@ -10,9 +11,10 @@ const { cFilters, admComplaints } = usePortal()
   </section>
 
   <section class="grid">
+    <span v-if="!admComplaints.length">Belum ada laporan.</span>
     <div v-for="c in admComplaints" :key="c.id" class="complaint-card">
       <div class="complaint-head">
-        <span class="complaint-id">#{{ c.id }} · {{ c.cat }}</span>
+        <span class="complaint-id">{{ c.no }} · {{ c.cat }}</span>
         <span class="complaint-status" :style="{ background: c.bg, color: c.fg }">{{ c.status }}</span>
       </div>
       <span class="complaint-desc">{{ c.desc }}</span>
@@ -21,6 +23,7 @@ const { cFilters, admComplaints } = usePortal()
         <span>Dilaporkan {{ c.reporter }} · {{ c.date }}</span>
       </div>
       <button v-if="c.hasAct" class="act-btn" :style="{ background: c.actBg }" @click="c.act">{{ c.actLabel }}</button>
+      <ComplaintItemActions v-if="c.canEdit" :item="c" />
     </div>
   </section>
 </template>

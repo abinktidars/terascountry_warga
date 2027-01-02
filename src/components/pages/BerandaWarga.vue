@@ -4,7 +4,7 @@ import MenuGrid from '../MenuGrid.vue'
 
 const {
   greeting, user, iplReady, outstanding, iplStatus, outstandingFmt, outstandingNote, openPay, goIpl,
-  services, wargaAnnouncements, goKegiatan, upcomingTop, todayShifts, heroImages, go, pengurusInti: pgInti, sosialList, asetList
+  services, wargaAnnouncements, goKegiatan, events, todayShifts, heroImages, go, pengurusInti: pgInti, sosialList, asetList
 } = usePortal()
 
 </script>
@@ -47,7 +47,7 @@ const {
       <div class="card">
         <h2 class="section-title">Pengumuman</h2>
         <p v-if="!wargaAnnouncements.length" class="empty">Belum ada pengumuman.</p>
-        <article v-for="a in wargaAnnouncements" :key="a.id" class="ann-item">
+        <article v-for="a in wargaAnnouncements.slice(0, 3)" :key="a.id" class="ann-item">
           <div class="ann-date-row">
             <span class="ann-date">{{ a.date }}</span>
             <span v-if="a.wargaOnly" class="ann-badge">Khusus warga</span>
@@ -63,8 +63,8 @@ const {
           <h2 class="section-title">Kegiatan Terdekat</h2>
           <button class="link-btn" @click="goKegiatan">Lihat semua</button>
         </div>
-        <p v-if="!upcomingTop.length" class="empty">Belum ada kegiatan terjadwal.</p>
-        <div v-for="(e, ei) in upcomingTop" :key="ei" class="event-row">
+        <p v-if="!events.length" class="empty">Belum ada kegiatan terjadwal.</p>
+        <div v-for="(e, ei) in events.slice(0, 3)" :key="ei" class="event-row">
           <div class="event-date" :style="{ background: e.tint, color: e.color }">
             <span class="event-day">{{ e.day }}</span>
             <span class="event-mon">{{ e.mon }}</span>

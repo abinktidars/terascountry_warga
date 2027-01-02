@@ -79,9 +79,14 @@ service cloud.firestore {
 
     // keluhan warga
     match /complaints/{id} {
-      allow read: if isWargaOrPengurus();
-      allow create: if isWargaOrPengurus() && request.resource.data.reporterUid == request.auth.uid;
+      allow read: if canDo('adm_keluhan') || (isWargaOrPengurus() && resource.data.reporterUid == request.auth.uid);
+      allow create: if isWargaOrPengurus() && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.status == 'Diterima';
       allow update, delete: if canDo('adm_keluhan');
+      // warga: ubah/hapus laporannya sendiri selama belum diproses
+      allow update: if isWargaOrPengurus() && resource.data.reporterUid == request.auth.uid && resource.data.status == 'Diterima'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cat', 'lokasi', 'desc']);
+      allow delete: if isWargaOrPengurus() && resource.data.reporterUid == request.auth.uid && resource.data.status == 'Diterima';
     }
 
     // pengumuman: publik bisa baca yg aud = 'publik', warga/pengurus baca semua

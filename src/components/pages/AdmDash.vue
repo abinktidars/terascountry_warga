@@ -67,7 +67,7 @@ onUnmounted(iplStop)
       </div>
       <div v-for="c in admComplaintsTop" :key="c.id" class="complaint-row">
         <div class="complaint-head">
-          <span class="complaint-meta">#{{ c.id }} · {{ c.reporter }}</span>
+          <span class="complaint-meta">{{ c.no }} · {{ c.reporter }}</span>
           <span class="complaint-status" :style="{ background: c.bg, color: c.fg }">{{ c.status }}</span>
         </div>
         <span class="complaint-desc">{{ c.desc }}</span>
